@@ -30,8 +30,9 @@
 						href={resolve(entry.path)}
 						class:active={isCurrentSection}
 						aria-current={ariaCurrent(entry.path, isCurrentSection)}
-						>{t(entry.labelKey)}</a
 					>
+						{t(entry.labelKey)}
+					</a>
 				</li>
 			{/each}
 		</ul>
