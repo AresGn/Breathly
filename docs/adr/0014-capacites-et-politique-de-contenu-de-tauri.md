@@ -59,3 +59,11 @@ SEC3 demande que chaque commande Tauri soit enregistrée explicitement et restre
 ## Impact sur l'architecture
 
 Aucun changement du graphe de dépendances (design 0002 §3). Le design 0002 §6 (« chaque commande est donc listée dans les capacités et restreinte à la fenêtre principale ») est mis en œuvre sans changement de texte.
+
+## Notes datées
+
+### 2026-11-30 — ticket #34 (socle du contrat)
+
+- **`devCsp`** (développement seulement, `tauri.conf.json`) : `default-src 'self'`; `script-src 'self' 'unsafe-eval'` (HMR Vite) ; `style-src 'self' 'unsafe-inline'` (styles injectés par Vite en dev) ; `connect-src ipc: http://ipc.localhost ws://127.0.0.1:5173 http://127.0.0.1:5173` (aligné sur `devUrl`) ; `img-src 'self' data:` ; `font-src 'self'` ; `object-src 'none'` ; `base-uri 'none'` ; `frame-ancestors 'none'`. La CSP de **production** reste inchangée (aucun `unsafe-inline` / `unsafe-eval`, aucune source distante).
+- **`freezePrototype: true`** : activé. L'essai Svelte (attribut `style=`, directive `style:` dans `LoadingState`) ne casse pas le rendu ; les appels IPC autorisés / refusés sont couverts par `tauri::test` (TS-05). L'appel `invoke` depuis le JavaScript de l'interface attend la couche `src/lib/api/` (ticket #41) : non rejoué ici faute de `@tauri-apps/api` dans l'UI.
+- **Liste des commandes** : `src/command_list.rs` + `capabilities/main.json` (remplace `default.json`) + `generate_handler!` ; TS-05 et la règle TS-03 (`set_settings` seule exception chemin) sont dans `apps/desktop/src-tauri/tests/`.

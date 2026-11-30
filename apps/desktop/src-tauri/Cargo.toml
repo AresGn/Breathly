@@ -17,6 +17,16 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.152"
+tracing = "0.1.44"
+# ADR 0012 : sans fonctions par défaut, `fmt` seule.
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std", "ansi"] }
+
+[dev-dependencies]
+# Module `tauri::test` pour TS-05 (appels IPC depuis l'origine locale).
+tauri = { version = "2", features = ["test"] }
+serde_json = "1.0.152"
 
 [lints]
 workspace = true
