@@ -59,3 +59,12 @@ SEC3 demande que chaque commande Tauri soit enregistrée explicitement et restre
 ## Impact sur l'architecture
 
 Aucun changement du graphe de dépendances (design 0002 §3). Le design 0002 §6 (« chaque commande est donc listée dans les capacités et restreinte à la fenêtre principale ») est mis en œuvre sans changement de texte.
+
+## Notes datées
+
+### 2026-11-30 — ticket #34 (socle du contrat)
+
+- **`devCsp`** (développement seulement, `tauri.conf.json`) : `default-src 'self'`; `script-src 'self' 'unsafe-eval'` (HMR Vite) ; `style-src 'self' 'unsafe-inline'` (styles injectés par Vite en dev) ; `connect-src ipc: http://ipc.localhost ws://127.0.0.1:5173 http://127.0.0.1:5173` (aligné sur `devUrl`) ; `img-src 'self' data:` ; `font-src 'self'` ; `object-src 'none'` ; `base-uri 'none'` ; `frame-ancestors 'none'`. La CSP de **production** reste inchangée (aucun `unsafe-inline` / `unsafe-eval`, aucune source distante).
+- **`freezePrototype: true`** : activé et **gardé**. Essai Svelte : attribut `style=` et directive `style:` dans `LoadingState` — rendu OK. Essai `invoke` : sonde `apps/desktop/ui/src/lib/api/freeze-prototype-invoke-probe.mjs` (rejoue `Object.freeze(Object.prototype)` puis `invoke('pas_dans_la_liste')` via `@tauri-apps/api`) — **tient** (rejet IPC hors webview, aucun `TypeError`). Test Vitest `freeze-prototype-invoke.test.ts`. Les appels IPC côté Rust (TS-05) passent par le même `breathly_invoke_handler!` que `run`, avec `freezePrototype` exigé à `true` dans la conf.
+- **Liste des commandes** : `src/command_list.rs` inclus par `include!` dans `build.rs` + `capabilities/main.json` (remplace `default.json`) + `breathly_invoke_handler!` ; TS-05 et la règle TS-03 (`set_settings` seule exception chemin) sont dans `apps/desktop/src-tauri/tests/`.
+- **`tracing-subscriber`** : `default-features = false`, feature `fmt` seule (ADR 0012) ; `nu-ansi-term` retiré du verrou pour ce crate.
