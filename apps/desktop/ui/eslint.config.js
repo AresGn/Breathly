@@ -10,6 +10,8 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
+	// Types générés depuis Rust (ADR 0016) : versionnés, hors Prettier/ESLint ; svelte-check les contrôle
+	{ ignores: ['src/lib/generated/**'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

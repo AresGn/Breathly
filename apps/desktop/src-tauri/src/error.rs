@@ -1,7 +1,7 @@
 //! Erreur du contrat interface ↔ cœur : code stable, clé de traduction, paramètres.
 //!
 //! Aucun texte destiné à l'utilisateur (US-002.3, design 0002 §6). L'interface traduit
-//! via `key` et `params`.
+//! via `key` et `params`. DTO exposé à TypeScript via ts-rs (ADR 0016, ticket #35).
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -10,6 +10,8 @@ use serde::Serialize;
 
 /// Erreur renvoyée par une commande Tauri.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, ts(export, export_to = "./"))]
 #[allow(
     dead_code,
     reason = "socle #34 : branché dès la première commande des tickets de contrat"

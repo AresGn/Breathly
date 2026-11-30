@@ -22,4 +22,6 @@ has() { [ "$arg" = "--full" ] || printf '%s\n' "$arg" | grep -qE "$1"; }
 #   git diff --exit-code packages/api-contract
 # fi
 
+# Types TypeScript générés (ADR 0016) : voir tools/extra-checks.sh (ticket #35).
+
 exit 0

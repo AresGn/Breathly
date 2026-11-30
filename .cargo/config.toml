@@ -1,0 +1,5 @@
+# Variables pour ts-rs (ADR 0016, ticket #35).
+# Chemins relatifs à la racine du dépôt (`relative = true`).
+[env]
+TS_RS_EXPORT_DIR = { value = "apps/desktop/ui/src/lib/generated", relative = true }
+TS_RS_LARGE_INT = "number"

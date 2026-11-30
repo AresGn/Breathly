@@ -36,6 +36,7 @@ secrets: ## Cherche des secrets dans tous les fichiers suivis
 
 check: secrets ## Toutes les portes de chaque application (lint, statique, architecture, tests)
 	bash tools/stack.sh check
+	@if [ -x tools/extra-checks.sh ]; then bash tools/extra-checks.sh --full; fi
 
 ci-local: ## CI locale : rejoue tout le job gate, puis publie le statut local-ci sur le commit (arbre propre, commit poussé)
 	bash tools/ci-local.sh

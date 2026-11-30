@@ -104,7 +104,7 @@ Le cœur est exposé à l'interface par des **commandes Tauri** enregistrées un
 
 - **Erreurs** : un seul type d'erreur côté cœur avec un code stable, une clé de traduction et des paramètres (jamais de texte de l'utilisateur affiché en dur, US-002.3).
 - **Progression** : des événements envoyés à l'interface (identifiant de tâche, avancement croissant) ; les noms exacts de l'API Tauri (événements ou canaux) sont **non vérifiés** et se fixent à l'implémentation.
-- **Types partagés** : générés depuis les types Rust vers TypeScript, jamais écrits à la main ; la CI vérifie qu'ils sont à jour (décision du 2026-10-18). Crate de génération à choisir et vérifier à l'implémentation (PRD §14 : ajout de dépendance à demander).
+- **Types partagés** : générés depuis les types Rust vers TypeScript par `ts-rs` 12.0.1 (ADR 0016), jamais écrits à la main ; dossier `apps/desktop/ui/src/lib/generated/` ; la CI vérifie qu'ils sont à jour via `tools/extra-checks.sh` (décision du 2026-10-18, ticket #35).
 
 ## 7. Composition des recommandations
 
@@ -122,7 +122,7 @@ Le cœur est exposé à l'interface par des **commandes Tauri** enregistrées un
 |---|---|---|
 | 1 | Exécution dans le processus de l'interface | décidé le 2026-10-18 |
 | 2 | Recommandations composées par l'orchestrateur | décidé le 2026-10-18 |
-| 3 | Types TypeScript générés depuis Rust | décidé ; crate à choisir à l'implémentation |
+| 3 | Types TypeScript générés depuis Rust | décidé (ADR 0016, `ts-rs` 12.0.1, ticket #35) |
 | 4 | Environnement asynchrone (fils standard ou bibliothèque asynchrone) | ouvert : ADR à écrire avec le premier prototype ; dépendance à demander (PRD §14) |
 | 5 | Noms exacts de l'API Tauri pour la progression | ouvert, non vérifié |
 | 6 | Mémoire et fils de l'analyse du disque | ouvert, mesuré par le prototype (ADR 0008) |
