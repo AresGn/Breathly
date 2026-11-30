@@ -4,14 +4,13 @@
 //! (design 0002 §6). Elle ne contient aucune règle métier : celles-ci vivent dans `crates/`.
 
 mod command_list;
-mod commands;
 mod error;
+mod invoke_handler;
 mod logging;
 mod path_input;
 
 pub use command_list::COMMANDS;
-pub use error::AppError;
-pub use path_input::{ExclusionPath, PATH_BEARING_COMMANDS};
+pub use path_input::PATH_BEARING_COMMANDS;
 
 /// Lance l'application et bloque jusqu'à la fermeture de la fenêtre.
 ///
@@ -24,7 +23,6 @@ pub fn run() -> tauri::Result<()> {
     tracing::info!(code = "desktop.start");
 
     tauri::Builder::default()
-        // Les contrats ajoutent leurs commandes ici, en même temps que dans COMMANDS (TS-05).
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(breathly_invoke_handler!())
         .run(tauri::generate_context!())
 }

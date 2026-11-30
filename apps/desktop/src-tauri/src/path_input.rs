@@ -8,12 +8,20 @@ use serde::Deserialize;
 
 /// Chemin d'exclusion reçu de l'interface. Visible en relecture : hors `set_settings`, interdit.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct ExclusionPath(String);
+#[allow(
+    dead_code,
+    reason = "socle #34 : utilisé par set_settings dès le ticket de contrat des réglages"
+)]
+pub(crate) struct ExclusionPath(String);
 
 impl ExclusionPath {
     /// Texte du chemin tel que fourni par l'interface (à valider côté cœur, SEC5).
     #[must_use]
-    pub fn as_str(&self) -> &str {
+    #[allow(
+        dead_code,
+        reason = "socle #34 : utilisé par set_settings dès le ticket de contrat des réglages"
+    )]
+    pub(crate) fn as_str(&self) -> &str {
         &self.0
     }
 }

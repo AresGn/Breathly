@@ -1,6 +1,7 @@
 //! TS-05 : inventaire des commandes Tauri (SEC3, ADR 0014).
 //!
 //! Contrôles de fichiers + appels `tauri::test` depuis l'origine locale du test.
+//! Les appels IPC passent par le même `breathly_invoke_handler!` que `run`.
 
 #![allow(
     clippy::expect_used,
@@ -40,24 +41,40 @@ fn allow_permission(command: &str) -> String {
     format!("allow-{}", command.replace('_', "-"))
 }
 
-fn handler_commands_from_lib() -> Vec<String> {
-    let src = fs::read_to_string(manifest_dir().join("src/lib.rs")).expect("lib.rs");
+fn handler_commands_from_registration() -> Vec<String> {
+    let src = fs::read_to_string(manifest_dir().join("src/invoke_handler.rs")).expect("handler");
     let start = src
         .find("generate_handler![")
-        .expect("generate_handler! dans lib.rs");
+        .expect("generate_handler! dans invoke_handler.rs");
     let after = &src[start + "generate_handler![".len()..];
     let end = after.find(']').expect("fin de generate_handler!");
     after[..end]
-        .split(',')
+        .lines()
         .map(str::trim)
-        .filter(|name| !name.is_empty())
+        .filter(|line| !line.is_empty() && !line.starts_with("//"))
+        .flat_map(|line| line.split(','))
+        .map(str::trim)
+        .filter(|name| !name.is_empty() && !name.starts_with("//"))
         .map(str::to_owned)
         .collect()
 }
 
+fn freeze_prototype_enabled() -> bool {
+    let raw = fs::read_to_string(manifest_dir().join("tauri.conf.json")).expect("conf");
+    let conf: Value = serde_json::from_str(&raw).expect("JSON conf");
+    conf["app"]["security"]["freezePrototype"]
+        .as_bool()
+        .expect("freezePrototype bool")
+}
+
+/// Même enregistrement que `breathly_desktop_lib::run` (`breathly_invoke_handler!`).
 fn build_test_app() -> tauri::App<tauri::test::MockRuntime> {
+    assert!(
+        freeze_prototype_enabled(),
+        "freezePrototype doit rester true pendant TS-05 (essai invoke, ticket #34)"
+    );
     mock_builder()
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(breathly_desktop_lib::breathly_invoke_handler!())
         .build(tauri::generate_context!())
         .expect("application de test")
 }
@@ -130,11 +147,11 @@ fn commands_capability_and_handler_match() {
         "chaque COMMANDS a exactement allow-<tirets> dans main.json"
     );
 
-    let handler = handler_commands_from_lib();
+    let handler = handler_commands_from_registration();
     let listed: Vec<String> = COMMANDS.iter().map(|name| (*name).to_owned()).collect();
     assert_eq!(
         handler, listed,
-        "generate_handler! doit lister exactement COMMANDS"
+        "breathly_invoke_handler! doit lister exactement COMMANDS"
     );
 }
 
@@ -169,9 +186,10 @@ fn each_listed_command_is_accepted_from_local_origin() {
 fn unknown_command_is_rejected() {
     let result = invoke("pas_dans_la_liste");
     let err = result.expect_err("commande absente doit être refusée");
-    let message = format!("{err:?}");
+    let message = format!("{err}");
+    // Hors manifeste (runtime de test) : « Command <nom> not found ».
     assert!(
-        message.contains("not allowed") || message.contains("not found") || message.contains("Not"),
-        "message de refus inattendu : {message}"
+        message.contains("pas_dans_la_liste") && message.contains("not found"),
+        "refus attendu pour la commande absente, reçu : {message}"
     );
 }

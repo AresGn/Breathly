@@ -10,7 +10,11 @@ use serde::Serialize;
 
 /// Erreur renvoyée par une commande Tauri.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct AppError {
+#[allow(
+    dead_code,
+    reason = "socle #34 : branché dès la première commande des tickets de contrat"
+)]
+pub(crate) struct AppError {
     /// Code stable (`desktop.not_implemented`, `clean.token_invalid`, …).
     pub code: String,
     /// Clé de catalogue (`errors.<code>`).
@@ -22,7 +26,11 @@ pub struct AppError {
 impl AppError {
     /// Construit une erreur à partir d'un code stable ; la clé vaut `errors.<code>`.
     #[must_use]
-    pub fn from_code(code: &'static str, params: BTreeMap<String, String>) -> Self {
+    #[allow(
+        dead_code,
+        reason = "socle #34 : branché dès la première commande des tickets de contrat"
+    )]
+    pub(crate) fn from_code(code: &'static str, params: BTreeMap<String, String>) -> Self {
         Self {
             code: code.to_owned(),
             key: format!("errors.{code}"),
@@ -32,7 +40,11 @@ impl AppError {
 
     /// Commande pas encore branchée (les contrats répondent ainsi tant que le cœur manque).
     #[must_use]
-    pub fn not_implemented(command: &'static str) -> Self {
+    #[allow(
+        dead_code,
+        reason = "socle #34 : branché dès la première commande des tickets de contrat"
+    )]
+    pub(crate) fn not_implemented(command: &'static str) -> Self {
         let mut params = BTreeMap::new();
         params.insert("command".to_owned(), command.to_owned());
         Self::from_code("desktop.not_implemented", params)
