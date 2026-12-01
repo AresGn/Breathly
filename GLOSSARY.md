@@ -61,6 +61,10 @@ _À éviter_: scan, check-up, audit
 Parcours du dossier personnel et des emplacements connus qui produit les éléments à nettoyer, classés par niveau de risque. Module : `disk-scan`.
 _À éviter_: scan, indexation
 
+**Tâche**:
+Travail long lancé depuis l'interface : un diagnostic, une analyse du disque ou un nettoyage. Une seule de chaque sorte à la fois. Elle progresse par un canal, s'annule sans modifier de fichier, et un plantage la fait échouer au lieu de la laisser bloquée. Le registre vit dans la partie Rust de l'interface.
+_À éviter_: job, worker, processus (réservé au processus d'un logiciel)
+
 **Recommandation**:
 Proposition du diagnostic : titre en langage simple, gain estimé, niveau de risque, bouton d'action ou d'explication. Au plus 5, classées par impact.
 _À éviter_: suggestion, conseil (réservé aux explications sans action, comme pour la chauffe)

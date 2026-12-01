@@ -9,8 +9,6 @@
 #[macro_export]
 macro_rules! breathly_invoke_handler {
     () => {
-        ::tauri::generate_handler![
-            // Contrats : ajouter les fonctions des commandes ici.
-        ]
+        ::tauri::generate_handler![cancel_task,]
     };
 }

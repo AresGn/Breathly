@@ -88,12 +88,12 @@ Le cœur est exposé à l'interface par des **commandes Tauri** enregistrées un
 
 | Commande | Entrée | Sortie | Règle |
 |---|---|---|---|
-| `start_diagnostic` | — | identifiant de tâche | refusée si un diagnostic tourne (US-001.4) |
-| `start_disk_analysis` | — | identifiant de tâche | idem, par type |
-| `cancel_task` | identifiant de tâche | — | arrêt coopératif, aucun fichier modifié |
+| `start_diagnostic` | `on_progress` (`Channel<ProgressEvent>`) | identifiant de tâche | refusée si un diagnostic tourne (US-001.4) |
+| `start_disk_analysis` | `on_progress` | identifiant de tâche | idem, par type |
+| `cancel_task` | identifiant de tâche | — | arrêt coopératif, aucun fichier modifié ; identifiant inconnu refusé |
 | `get_recommendations` | — | recommandations (au plus 5) | orchestrateur, voir §7 |
 | `simulate_cleanup` | identifiants d'éléments | rapport + jeton de confirmation | ne modifie rien (US-032) |
-| `start_cleanup` | jeton de confirmation | identifiant de tâche | exige la simulation et la confirmation (design 0001) |
+| `start_cleanup` | jeton de confirmation, `on_progress` | identifiant de tâche | exige la simulation et la confirmation (design 0001) |
 | `stop_cleanup` | identifiant de tâche | — | arrêt après l'élément en cours (US-036.3) |
 | `list_history`, `restore_entry`, `erase_unrecoverable_entries` | filtres, identifiant | entrées, résultat | vérifie l'état « non annulable » à la demande (US-040.7) |
 | `purge_trash` | éléments listés, jeton | résultat | confirmation avec nombre et taille (US-037) |
@@ -103,7 +103,7 @@ Le cœur est exposé à l'interface par des **commandes Tauri** enregistrées un
 **Invariant de sécurité : l'interface n'envoie jamais un chemin à supprimer.** Elle envoie des identifiants d'éléments produits par la dernière analyse ; le cœur les résout en chemins via les règles et revérifie les garde-fous. Une interface compromise ne peut donc pas demander de supprimer un chemin arbitraire.
 
 - **Erreurs** : un seul type d'erreur côté cœur avec un code stable, une clé de traduction et des paramètres (jamais de texte de l'utilisateur affiché en dur, US-002.3).
-- **Progression** : des événements envoyés à l'interface (identifiant de tâche, avancement croissant) ; les noms exacts de l'API Tauri (événements ou canaux) sont **non vérifiés** et se fixent à l'implémentation.
+- **Progression** (ADR 0015) : chaque commande de lancement reçoit `on_progress`, un `Channel<ProgressEvent>` créé par l'interface. `ProgressEvent` est une union fermée (balise `kind`) : `started` ; `step` (`done` croissant, `total` absent s'il est inconnu, `step` clé de traduction, jamais un texte ni un chemin) ; `finished` ; `cancelled` ; `failed` avec l'erreur typée. Le cœur émet dans un canal `std::sync::mpsc`. Le registre de tâches, dans `apps/desktop/src-tauri` (ADR 0013), relaie vers le Channel : `started` et l'unique message terminal passent toujours, les `step` sont coalescés (le dernier, au plus un toutes les 50 ms). Le registre détruit ensuite le Channel. Une erreur d'envoi (fenêtre fermée) est journalisée et n'interrompt pas la tâche. Le Channel ne porte pas le résultat (`get_task_result`). `cancel_task` est indépendant du Channel.
 - **Types partagés** : générés depuis les types Rust vers TypeScript par `ts-rs` 12.0.1 (ADR 0016), jamais écrits à la main ; dossier `apps/desktop/ui/src/lib/generated/` ; la CI vérifie qu'ils sont à jour via `tools/extra-checks.sh` (décision du 2026-10-18, ticket #35).
 
 ## 7. Composition des recommandations
@@ -123,8 +123,8 @@ Le cœur est exposé à l'interface par des **commandes Tauri** enregistrées un
 | 1 | Exécution dans le processus de l'interface | décidé le 2026-10-18 |
 | 2 | Recommandations composées par l'orchestrateur | décidé le 2026-10-18 |
 | 3 | Types TypeScript générés depuis Rust | décidé (ADR 0016, `ts-rs` 12.0.1, ticket #35) |
-| 4 | Environnement asynchrone (fils standard ou bibliothèque asynchrone) | ouvert : ADR à écrire avec le premier prototype ; dépendance à demander (PRD §14) |
-| 5 | Noms exacts de l'API Tauri pour la progression | ouvert, non vérifié |
+| 4 | Environnement asynchrone (fils standard ou bibliothèque asynchrone) | décidé (ADR 0013) : cœur synchrone, une tâche par fil standard nommé, annulation par jeton |
+| 5 | Noms exacts de l'API Tauri pour la progression | décidé (ADR 0015) : `Channel<ProgressEvent>`, relais et coalescence dans le registre de tâches |
 | 6 | Mémoire et fils de l'analyse du disque | ouvert, mesuré par le prototype (ADR 0008) |
 | 8 | `sysinfo` renvoie les fils d'exécution comme des processus sous Linux : les écarter (`thread_kind`) et regrouper par nom d'exécutable, sinon la mémoire est comptée plusieurs fois (prototype P2) | établi le 2026-10-18 ; RSS cumulé d'un navigateur à relire (mémoire partagée) |
 | 7 | Chemins Windows très longs et jonctions dans les garde-fous | décidé par l'ADR 0019 ; garde-fous et ancrage écrits (ticket #72) ; tests de jonction et de chemins longs sous `windows-latest` (US-034.3) |
