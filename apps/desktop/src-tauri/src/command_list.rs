@@ -7,5 +7,5 @@
 
 /// Noms des commandes exposées à la fenêtre `main`.
 ///
-/// Vide au socle (#34) : les contrats (#37, #61, #86, #113) remplissent la liste.
-pub const COMMANDS: &[&str] = &[];
+/// `cancel_task` vient du registre de tâches (#36). Les contrats ajoutent les leurs.
+pub const COMMANDS: &[&str] = &["cancel_task"];

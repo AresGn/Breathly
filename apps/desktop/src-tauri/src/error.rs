@@ -12,38 +12,65 @@ use serde::Serialize;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(test, ts(export, export_to = "./"))]
-#[allow(
-    dead_code,
-    reason = "socle #34 : branché dès la première commande des tickets de contrat"
-)]
 pub(crate) enum ErrorCode {
     /// Commande enregistrée mais pas encore branchée sur le cœur.
     #[serde(rename = "desktop.not_implemented")]
+    #[allow(
+        dead_code,
+        reason = "socle #34 : branché dès la première commande des tickets de contrat"
+    )]
     DesktopNotImplemented,
+    /// Une tâche de la même sorte est déjà en cours.
+    #[serde(rename = "tasks.already_running")]
+    TasksAlreadyRunning,
+    /// Identifiant de tâche inconnu du registre.
+    #[serde(rename = "tasks.unknown_id")]
+    TasksUnknownId,
+    /// La tâche n'est plus en cours d'exécution.
+    #[serde(rename = "tasks.not_running")]
+    TasksNotRunning,
+    /// La tâche a paniqué sur son fil d'exécution.
+    #[serde(rename = "tasks.panicked")]
+    TasksPanicked,
+    /// Impossible de créer le fil de la tâche ou du relais.
+    #[serde(rename = "tasks.spawn_failed")]
+    TasksSpawnFailed,
+    /// Le compteur d'identifiants de tâches est épuisé.
+    #[serde(rename = "tasks.id_exhausted")]
+    TasksIdExhausted,
+    /// Le canal du relais s'est fermé sans message terminal.
+    #[serde(rename = "tasks.ended_without_terminal")]
+    TasksEndedWithoutTerminal,
 }
 
 impl ErrorCode {
     /// Représentation textuelle du code stable (journaux SEC9 et affichage).
     #[must_use]
-    #[allow(
-        dead_code,
-        reason = "socle #34 : branché dès la première commande des tickets de contrat"
-    )]
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::DesktopNotImplemented => "desktop.not_implemented",
+            Self::TasksAlreadyRunning => "tasks.already_running",
+            Self::TasksUnknownId => "tasks.unknown_id",
+            Self::TasksNotRunning => "tasks.not_running",
+            Self::TasksPanicked => "tasks.panicked",
+            Self::TasksSpawnFailed => "tasks.spawn_failed",
+            Self::TasksIdExhausted => "tasks.id_exhausted",
+            Self::TasksEndedWithoutTerminal => "tasks.ended_without_terminal",
         }
     }
 
     /// Clé de catalogue associée (`errors.<code>`).
     #[must_use]
-    #[allow(
-        dead_code,
-        reason = "socle #34 : branché dès la première commande des tickets de contrat"
-    )]
     pub(crate) const fn key(self) -> ErrorKey {
         match self {
             Self::DesktopNotImplemented => ErrorKey::DesktopNotImplemented,
+            Self::TasksAlreadyRunning => ErrorKey::TasksAlreadyRunning,
+            Self::TasksUnknownId => ErrorKey::TasksUnknownId,
+            Self::TasksNotRunning => ErrorKey::TasksNotRunning,
+            Self::TasksPanicked => ErrorKey::TasksPanicked,
+            Self::TasksSpawnFailed => ErrorKey::TasksSpawnFailed,
+            Self::TasksIdExhausted => ErrorKey::TasksIdExhausted,
+            Self::TasksEndedWithoutTerminal => ErrorKey::TasksEndedWithoutTerminal,
         }
     }
 }
@@ -52,24 +79,41 @@ impl ErrorCode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(test, ts(export, export_to = "./"))]
-#[allow(
-    dead_code,
-    reason = "socle #34 : branché dès la première commande des tickets de contrat"
-)]
 pub(crate) enum ErrorKey {
     /// Clé de traduction pour `desktop.not_implemented`.
     #[serde(rename = "errors.desktop.not_implemented")]
+    #[allow(
+        dead_code,
+        reason = "socle #34 : branché dès la première commande des tickets de contrat"
+    )]
     DesktopNotImplemented,
+    /// Clé de traduction pour `tasks.already_running`.
+    #[serde(rename = "errors.tasks.already_running")]
+    TasksAlreadyRunning,
+    /// Clé de traduction pour `tasks.unknown_id`.
+    #[serde(rename = "errors.tasks.unknown_id")]
+    TasksUnknownId,
+    /// Clé de traduction pour `tasks.not_running`.
+    #[serde(rename = "errors.tasks.not_running")]
+    TasksNotRunning,
+    /// Clé de traduction pour `tasks.panicked`.
+    #[serde(rename = "errors.tasks.panicked")]
+    TasksPanicked,
+    /// Clé de traduction pour `tasks.spawn_failed`.
+    #[serde(rename = "errors.tasks.spawn_failed")]
+    TasksSpawnFailed,
+    /// Clé de traduction pour `tasks.id_exhausted`.
+    #[serde(rename = "errors.tasks.id_exhausted")]
+    TasksIdExhausted,
+    /// Clé de traduction pour `tasks.ended_without_terminal`.
+    #[serde(rename = "errors.tasks.ended_without_terminal")]
+    TasksEndedWithoutTerminal,
 }
 
 /// Erreur renvoyée par une commande Tauri.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(test, ts(export, export_to = "./"))]
-#[allow(
-    dead_code,
-    reason = "socle #34 : branché dès la première commande des tickets de contrat"
-)]
 pub(crate) struct AppError {
     /// Code stable (`desktop.not_implemented`, `clean.token_invalid`, …).
     pub code: ErrorCode,
@@ -82,10 +126,6 @@ pub(crate) struct AppError {
 impl AppError {
     /// Construit une erreur à partir d'un code stable ; la clé vaut `errors.<code>`.
     #[must_use]
-    #[allow(
-        dead_code,
-        reason = "socle #34 : branché dès la première commande des tickets de contrat"
-    )]
     pub(crate) const fn from_code(code: ErrorCode, params: BTreeMap<String, String>) -> Self {
         Self {
             code,

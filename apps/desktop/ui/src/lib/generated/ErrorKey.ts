@@ -3,4 +3,4 @@
 /**
  * Clé de catalogue (`errors.<code>`) associée à un [`ErrorCode`].
  */
-export type ErrorKey = "errors.desktop.not_implemented";
+export type ErrorKey = "errors.desktop.not_implemented" | "errors.tasks.already_running" | "errors.tasks.unknown_id" | "errors.tasks.not_running" | "errors.tasks.panicked" | "errors.tasks.spawn_failed" | "errors.tasks.id_exhausted" | "errors.tasks.ended_without_terminal";
