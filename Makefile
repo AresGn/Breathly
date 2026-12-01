@@ -1,4 +1,4 @@
-.PHONY: help hooks setup lint fix static arch test audit secrets check ci-local backlog blockers docs-check kit-todo labels pin-actions
+.PHONY: help hooks setup lint fix static arch test audit secrets check ci-local gen-types backlog blockers docs-check kit-todo labels pin-actions
 
 # Le Makefile est volontairement mince : la logique vit dans tools/ et dans les piles (tools/stacks/<pile>.sh).
 # Les applications et leur pile sont déclarées dans .kit.conf (APPS).
@@ -40,6 +40,13 @@ check: secrets ## Toutes les portes de chaque application (lint, statique, archi
 
 ci-local: ## CI locale : rejoue tout le job gate, puis publie le statut local-ci sur le commit (arbre propre, commit poussé)
 	bash tools/ci-local.sh
+
+gen-types: ## Régénère les types TypeScript depuis Rust (ts-rs)
+	@tmpdir=$$(mktemp -d) && trap 'rm -rf "$$tmpdir"' EXIT && \
+	TS_RS_EXPORT_DIR="$$tmpdir" cargo test -p breathly-desktop --locked export_bindings && \
+	mkdir -p apps/desktop/ui/src/lib/generated && \
+	find apps/desktop/ui/src/lib/generated -mindepth 1 -delete && \
+	cp -R "$$tmpdir"/. apps/desktop/ui/src/lib/generated/
 
 backlog: ## Régénère docs/backlog.md : vue globale des tickets (lecture seule, demande `gh`)
 	python3 -I tools/backlog.py

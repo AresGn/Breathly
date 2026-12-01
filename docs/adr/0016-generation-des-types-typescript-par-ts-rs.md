@@ -46,3 +46,11 @@ Les types échangés entre le cœur Rust et l'interface Svelte sont **générés
 ## Impact sur l'architecture
 
 Aucun changement du graphe de dépendances (design 0002 §3). Le design 0002 §6 (« crate de génération à choisir ») et §9 point 3 passent à « décidé » dans la PR du ticket #35. L'ADR 0012 n'est pas modifié : `ts-rs` s'y ajoute par cet ADR, avec sa version et sa date de publication (12.0.1, 2026-01-31).
+
+## Notes datées
+
+### 2026-12-01 — ticket #35 (ajustements à l'implémentation)
+
+- **Sortie par défaut en dossier temporaire.** `.cargo/config.toml` fixe `TS_RS_EXPORT_DIR = "target/ts-rs-bindings"` (ignoré par git) afin qu'un `cargo test` ordinaire n'écrive jamais dans l'arbre versionné. La cible explicite `make gen-types` surcharge `TS_RS_EXPORT_DIR` vers un dossier temporaire puis met à jour `apps/desktop/ui/src/lib/generated/`. `TS_RS_IMPORT_EXTENSION = "js"` aligne les imports générés sur `apps/desktop/ui/CODING.md` §10.
+- **Fraîcheur sans salir le worktree.** `tools/extra-checks.sh` lance uniquement les tests `export_bindings` de `breathly-desktop` vers un dossier temporaire et compare au contenu de `apps/desktop/ui/src/lib/generated/` par `diff -ruN` (fonctionne en mode hook avec des fichiers indexés comme en mode `--full` en CI, y compris sur GitHub Actions via `.github/workflows/ci.yml`).
+- **Unions fermées pour les erreurs.** `AppError` porte les énumérations fermées `ErrorCode` et `ErrorKey` (exportées vers `ErrorCode.ts` et `ErrorKey.ts`), jamais de chaîne libre `string`.
