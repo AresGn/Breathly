@@ -7,8 +7,10 @@
 mod clock;
 mod disk;
 mod error;
+mod open_file;
 mod paths;
 mod process;
+mod random;
 mod safe_path;
 mod system;
 mod system_paths;
@@ -23,12 +25,14 @@ pub mod fake;
 pub use clock::Clock;
 pub use disk::{DiskInspector, Volume, VolumeRole, VolumeSpace};
 pub use error::{Measure, PlatformError};
+pub use open_file::{OpenFileInspector, OpenFileStatus, SystemOpenFiles};
 pub use paths::{StandardPath, StandardPaths, UserFolder};
 pub use process::{
     Executable, ExecutableOrigin, MemoryUsage, Packaging, ProcessInspector, ProcessRole,
     ProcessSnapshot,
 };
-pub use safe_path::{AnchorRefusal, CanonicalPath, PathAnchor};
+pub use random::fill_random;
+pub use safe_path::{AnchorRefusal, CanonicalPath, MeasureError, PathAnchor};
 pub use system::{CpuTimes, MemoryStatus, SwapDevice, SwapKind, SwapStatus, SystemInspector};
 pub use system_paths::SystemStandardPaths;
 pub use temperature::{TemperatureReader, TemperatureReading};
