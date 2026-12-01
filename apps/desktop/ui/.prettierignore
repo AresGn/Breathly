@@ -5,6 +5,9 @@ yarn.lock
 bun.lock
 bun.lockb
 
+# Types générés depuis Rust (ADR 0016) : ne pas reformater à la main
+src/lib/generated/
+
 # Miscellaneous
 /static/
 

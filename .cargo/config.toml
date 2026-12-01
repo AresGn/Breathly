@@ -1,0 +1,7 @@
+# Variables pour ts-rs (ADR 0016, ticket #35).
+# Par défaut, `cargo test` écrit dans target/ (ignoré par git) pour ne jamais modifier
+# l'arbre versionné ; `make gen-types` écrit dans apps/desktop/ui/src/lib/generated.
+[env]
+TS_RS_EXPORT_DIR = { value = "target/ts-rs-bindings", relative = true }
+TS_RS_LARGE_INT = "number"
+TS_RS_IMPORT_EXTENSION = "js"

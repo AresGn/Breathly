@@ -106,6 +106,9 @@ jobs:
         run: bash tools/stack.sh setup "${{ matrix.path }}"
       - name: Portes (lint, statique, architecture, tests)
         run: bash tools/stack.sh check "${{ matrix.path }}"
+      - name: Contrôles propres au projet
+        if: matrix.path == '.'
+        run: bash tools/extra-checks.sh --full
       - name: Audit des dépendances
         run: bash tools/stack.sh audit "${{ matrix.path }}"
 
