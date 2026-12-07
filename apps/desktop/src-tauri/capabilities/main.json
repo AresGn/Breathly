@@ -3,5 +3,9 @@
   "identifier": "main",
   "description": "Fenêtre principale uniquement : une permission allow-<commande> par entrée de COMMANDS (SEC3, ADR 0014).",
   "windows": ["main"],
-  "permissions": ["allow-cancel-task"]
+  "permissions": [
+    "allow-cancel-task",
+    "allow-preview-purge-trash",
+    "allow-purge-trash"
+  ]
 }

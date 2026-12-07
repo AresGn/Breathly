@@ -25,3 +25,9 @@ Historique : **JSON Lines**, SQLite, un fichier JSON unique. Réglages : **TOML*
 - Un schéma versionné (`v`) permet de lire d'anciennes entrées après une mise à jour.
 - Si le volume d'entrées devient un problème, passer à SQLite sera un nouvel ADR ; le format JSON Lines peut s'importer.
 - Les chemins sont stockés en clair mais restent sur la machine (US-040.2, US-071).
+
+## Notes datées
+
+### 2026-12-07 — ticket #89
+
+Le vidage écrit `history.jsonl` dans le dossier d'état (`StandardPaths::state_dir`). Chaque ligne `pending` porte un champ `id` (hexadécimal aléatoire, propre à la ligne) en plus des champs de la décision, pour réécrire exactement cette ligne en `ok` ou `error` après l'action. Si l'écriture `pending` échoue, rien n'est purgé. Le chemin reste dans le fichier local et n'est pas renvoyé à l'interface. La rotation à 12 mois et la relecture au démarrage restent hors de ce ticket.

@@ -151,7 +151,7 @@ fn remember_used(state: &mut State, spent: ConfirmationToken) {
     state.used.push_back(spent);
 }
 
-fn random_token() -> Result<String, CleanError> {
+pub(super) fn random_token() -> Result<String, CleanError> {
     let mut bytes = [0_u8; 16];
     fill_random(&mut bytes).map_err(|_| CleanError::EntropyUnavailable)?;
     let mut token = String::with_capacity(32);
