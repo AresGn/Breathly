@@ -5,16 +5,12 @@ packages:
 # Bloque l'installation de tout paquet publié depuis moins de 7 jours (en minutes). À vérifier dans la documentation de pnpm :
 # `pnpm install` doit refuser un paquet trop récent (orthographe camelCase attendue dans ce fichier).
 minimumReleaseAge: 10080
-# Exception unique et datée : cross-spawn 7.1.0 corrige l'avis critique GHSA-ghv9-86vm-4v8m (injection de commande sous
-# Windows, tiré par eslint) mais a été publié le 2026-11-28, sous le seuil de 7 jours. Version exacte seulement ; à
-# retirer avec l'override ci-dessous quand eslint exige lui-même cross-spawn >=7.1.0 (au plus tard le 2026-12-05).
-minimumReleaseAgeExclude:
-  - cross-spawn@7.1.0
 # Seuls ces paquets peuvent exécuter un script d'installation. Ajouter seulement ce que `pnpm install` signale
 # comme bloqué ET dont on a vérifié l'utilité.
 onlyBuiltDependencies: []
 # Avis GHSA-xjj6-f33q-929c (undici >=8.0.0 <8.12.2, déni de service), tiré par jsdom. À retirer quand jsdom exige
 # lui-même undici ^8.12.2 ou plus (il demande ^8.12.1 aujourd'hui) ; la montée de jsdom est suivie par la PR #157.
+# cross-spawn 7.1.2 (publié le 2026-11-29, au-delà des 7 jours) corrige GHSA-w3gc-668g-rf8f, qui touche encore 7.1.0.
 overrides:
   undici: "^8.12.2"
-  cross-spawn: "7.1.0"
+  cross-spawn: "7.1.2"

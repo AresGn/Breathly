@@ -23,8 +23,8 @@ Ce document décide *où vit chaque règle* et *par où on l'appelle*. Il ne dé
 | `platform` | `breathly-platform` | mesures système, chemins standard, corbeille, traits par OS | `ProcessInspector`, `DiskInspector`, `TemperatureReader`, `SystemInspector`, `TrashProvider`, `StandardPaths` (adapter `SystemStandardPaths`), `OpenFileInspector` (adapter `SystemOpenFiles`), `Clock` ; V0.2 `WindowInspector` ; V0.4 `StartupManager` | V0.1 |
 | `rules` | `breathly-rules` | règles de nettoyage et de réglage (TOML intégrées), validation | `load_cleanup_rules()`, `load_tuning_rules()` | V0.1 |
 | `diagnose` | `breathly-diagnose` | constats typés : disque, RAM, swap, CPU, chauffe, gros consommateurs, processus à examiner | `run_diagnostic(task)` | V0.1 |
-| `disk-scan` | `breathly-disk` | analyse du disque, classement par niveau de risque, gros fichiers, dossiers de projet | `analyse_disk(task)` | V0.1 |
-| `disk-clean` | `breathly-disk` | simulation, nettoyage, garde-fous, historique, annulation, vidage | `simulate(selection)`, `clean(selection, token)`, `restore(entry)`, `purge_trash(items, token)` | V0.1 |
+| `disk-scan` | `breathly-disk` | analyse du disque, classement par niveau de risque, gros fichiers, dossiers de projet, élément corbeille | `analyse_disk(task)`, `trash_element(trash)` | V0.1 |
+| `disk-clean` | `breathly-disk` | simulation, nettoyage, garde-fous, historique, annulation, vidage | `simulate(selection)`, `clean(selection, token)`, `restore(entry)`, `preview_purge(trash)`, `purge_listed(items, token)` | V0.1 |
 | `daemon` | `breathly-daemon` | service Breathly, IPC (ADR 0007) | boucle de surveillance, serveur de socket | V0.2 |
 | `browser-guard` | `breathly-guard` | détection des navigateurs, RAM par navigateur | `watch_browsers()` | V0.2 |
 | `app-watch` | `breathly-watch` | logiciels gourmands inutilisés, alerte d'espace faible | `watch_software()` | V0.2 |
@@ -96,11 +96,14 @@ Le cœur est exposé à l'interface par des **commandes Tauri** enregistrées un
 | `start_cleanup` | jeton de confirmation, `on_progress` | identifiant de tâche | exige la simulation et la confirmation (design 0001) |
 | `stop_cleanup` | identifiant de tâche | — | arrêt après l'élément en cours (US-036.3) |
 | `list_history`, `restore_entry`, `erase_unrecoverable_entries` | filtres, identifiant | entrées, résultat | vérifie l'état « non annulable » à la demande (US-040.7) |
-| `purge_trash` | éléments listés, jeton | résultat | confirmation avec nombre et taille (US-037) |
+| `preview_purge_trash` | — | nombre, taille totale, liste consultable (identifiant opaque, nom du fichier, taille), jeton | ne modifie rien ; le jeton est lié à cette liste (US-037) |
+| `purge_trash` | identifiants de la liste, jeton | espace réellement libéré (somme des tailles détruites, ADR 0005) et nombre | seuls les éléments listés et confirmés sont purgés ; sans jeton valide, rien n'est détruit ; la ligne d'historique `pending` est écrite avant l'action (US-037, US-040) |
 | `get_settings`, `set_settings` | réglages typés | réglages | valide les seuils et les chemins d'exclusion |
 | `open_folder` | identifiant de gros fichier | — | n'ouvre que des dossiers issus de la dernière analyse (US-022.2) |
 
-**Invariant de sécurité : l'interface n'envoie jamais un chemin à supprimer.** Elle envoie des identifiants d'éléments produits par la dernière analyse ; le cœur les résout en chemins via les règles et revérifie les garde-fous. Une interface compromise ne peut donc pas demander de supprimer un chemin arbitraire.
+**Invariant de sécurité : l'interface n'envoie jamais un chemin à supprimer.** Elle envoie des identifiants d'éléments produits par la dernière analyse ; le cœur les résout en chemins via les règles et revérifie les garde-fous. Une interface compromise ne peut donc pas demander de supprimer un chemin arbitraire. Pour le vidage, les identifiants viennent de `preview_purge_trash` (forme `p-` suivi de chiffres) et ne sont jamais un chemin.
+
+L'analyse du disque (`start_disk_analysis`, ticket #62) inclut l'élément « corbeille » produit par `trash_element` : identifiant `system-trash`, niveau à vérifier, jamais coché par défaut. Sa taille est la somme des éléments lus par `TrashProvider::list`. La commande d'analyse elle-même reste au ticket #62.
 
 - **Erreurs** : un seul type d'erreur côté cœur avec un code stable, une clé de traduction et des paramètres (jamais de texte de l'utilisateur affiché en dur, US-002.3).
 - **Progression** (ADR 0015) : chaque commande de lancement reçoit `on_progress`, un `Channel<ProgressEvent>` créé par l'interface. `ProgressEvent` est une union fermée (balise `kind`) : `started` ; `step` (`done` croissant, `total` absent s'il est inconnu, `step` clé de traduction, jamais un texte ni un chemin) ; `finished` ; `cancelled` ; `failed` avec l'erreur typée. Le cœur émet dans un canal `std::sync::mpsc`. Le registre de tâches, dans `apps/desktop/src-tauri` (ADR 0013), relaie vers le Channel : `started` et l'unique message terminal passent toujours, les `step` sont coalescés (le dernier, au plus un toutes les 50 ms). Le registre détruit ensuite le Channel. Une erreur d'envoi (fenêtre fermée) est journalisée et n'interrompt pas la tâche. Le Channel ne porte pas le résultat (`get_task_result`). `cancel_task` est indépendant du Channel.

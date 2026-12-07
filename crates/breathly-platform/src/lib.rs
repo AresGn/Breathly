@@ -14,6 +14,8 @@ mod random;
 mod safe_path;
 mod system;
 mod system_paths;
+#[cfg(any(windows, target_os = "linux"))]
+mod system_trash;
 mod temp_guard;
 mod temperature;
 mod trash;
@@ -35,6 +37,8 @@ pub use random::fill_random;
 pub use safe_path::{AnchorRefusal, CanonicalPath, MeasureError, PathAnchor};
 pub use system::{CpuTimes, MemoryStatus, SwapDevice, SwapKind, SwapStatus, SystemInspector};
 pub use system_paths::SystemStandardPaths;
+#[cfg(any(windows, target_os = "linux"))]
+pub use system_trash::SystemTrash;
 pub use temperature::{TemperatureReader, TemperatureReading};
 pub use trash::{TrashItem, TrashItemId, TrashProvider};
 pub use units::{ByteSize, Celsius, InvalidValue, ProcessId, ProcessName};

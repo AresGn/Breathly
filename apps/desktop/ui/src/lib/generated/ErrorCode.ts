@@ -3,4 +3,4 @@
 /**
  * Code stable d'erreur renvoyé par une commande Tauri.
  */
-export type ErrorCode = "desktop.not_implemented" | "tasks.already_running" | "tasks.unknown_id" | "tasks.not_running" | "tasks.panicked" | "tasks.spawn_failed" | "tasks.id_exhausted" | "tasks.ended_without_terminal";
+export type ErrorCode = "desktop.not_implemented" | "tasks.already_running" | "tasks.unknown_id" | "tasks.not_running" | "tasks.panicked" | "tasks.spawn_failed" | "tasks.id_exhausted" | "tasks.ended_without_terminal" | "clean.token_invalid" | "clean.token_expired" | "clean.token_used" | "clean.empty_selection" | "clean.entropy_unavailable" | "clean.clock_range" | "clean.purge_mismatch" | "clean.trash_unavailable" | "clean.trash_item_missing" | "clean.history_unwritable";

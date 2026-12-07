@@ -69,4 +69,6 @@
 
 **Avis connus de `cargo audit`** (2026-10-18) : `proc-macro-error` non maintenue et `glib` 0.18.5 « unsound », toutes deux par la pile `gtk` de `tauri` sous Linux ; non bloquants, à revoir à chaque mise à jour de `tauri`.
 
+**Exception datée (2026-12-07).** `serde_json` 1.0.157, publiée le jour même, est dans le verrou avant le délai de 7 jours : `cargo audit` refuse 1.0.152 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) et aucune version plus ancienne ne corrige. À partir du 2026-12-14 la version a l'âge requis ; rien à retirer si le verrou reste sur 1.0.157 ou plus.
+
 **Non vérifié** : la fermeture complète de la fenêtre entre vérification et action pour `trash`, le comportement d'UAC, le fonctionnement exact de `cargo audit` et de l'outil de garde réseau, l'attestation de provenance GitHub, la gestion des liens symboliques et jonctions par les bibliothèques retenues, la CSP de Tauri.
