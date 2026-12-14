@@ -10,7 +10,8 @@ minimumReleaseAge: 10080
 onlyBuiltDependencies: []
 # Avis GHSA-xjj6-f33q-929c (undici >=8.0.0 <8.12.2, déni de service), tiré par jsdom. À retirer quand jsdom exige
 # lui-même undici ^8.12.2 ou plus (il demande ^8.12.1 aujourd'hui) ; la montée de jsdom est suivie par la PR #157.
-# cross-spawn 7.1.2 (publié le 2026-11-29, au-delà des 7 jours) corrige GHSA-w3gc-668g-rf8f, qui touche encore 7.1.0.
+# cross-spawn 7.1.2 corrige GHSA-w3gc-668g-rf8f (injection de commande sous Windows, >=7.0.0 <7.1.1), tiré par
+# eslint. Publié le 2026-11-29, au-delà du délai de 7 jours. À retirer quand eslint exige lui-même >=7.1.2.
 overrides:
   undici: "^8.12.2"
   cross-spawn: "7.1.2"
