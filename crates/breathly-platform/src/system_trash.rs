@@ -5,10 +5,11 @@
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::error::PlatformError;
+use crate::safe_path::unfollowed_byte_size;
 use crate::trash::{TrashItem, TrashItemId, TrashProvider};
 use crate::units::ByteSize;
 
@@ -90,16 +91,27 @@ fn to_item(item: &trash::TrashItem) -> Result<TrashItem, PlatformError> {
     Ok(TrashItem {
         id: item_id(item),
         original_path: item.original_path(),
-        size: byte_size(meta.size),
+        size: item_size(item, meta.size),
         deleted_at: deleted_at(item.time_deleted),
     })
 }
 
-fn byte_size(size: trash::TrashItemSize) -> ByteSize {
+fn item_size(item: &trash::TrashItem, size: trash::TrashItemSize) -> Option<ByteSize> {
     match size {
-        trash::TrashItemSize::Bytes(bytes) => ByteSize::from_bytes(bytes),
-        // Un dossier est compté en entrées par la crate, pas en octets : on n'invente pas une taille.
-        trash::TrashItemSize::Entries(_) => ByteSize::from_bytes(0),
+        trash::TrashItemSize::Bytes(bytes) => Some(ByteSize::from_bytes(bytes)),
+        trash::TrashItemSize::Entries(_) => {
+            content_path(item).and_then(|path| unfollowed_byte_size(&path).ok())
+        }
+    }
+}
+
+/// Linux : `$trash/files/<nom>` dérivé du `.trashinfo`. Windows : l'identifiant est déjà un chemin.
+fn content_path(item: &trash::TrashItem) -> Option<PathBuf> {
+    let info = Path::new(&item.id);
+    let name = info.file_stem()?;
+    match info.extension() {
+        Some(ext) if ext == "trashinfo" => Some(info.parent()?.parent()?.join("files").join(name)),
+        Some(_) | None => Some(info.to_path_buf()),
     }
 }
 

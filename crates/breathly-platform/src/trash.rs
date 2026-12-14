@@ -35,7 +35,8 @@ impl TrashItemId {
 pub struct TrashItem {
     pub id: TrashItemId,
     pub original_path: PathBuf,
-    pub size: ByteSize,
+    /// `None` si la taille n'a pas pu être mesurée : on n'affiche pas 0 comme si l'élément était vide.
+    pub size: Option<ByteSize>,
     pub deleted_at: SystemTime,
 }
 

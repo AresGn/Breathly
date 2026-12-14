@@ -12,8 +12,8 @@ pub(crate) struct PurgeListItem {
     pub id: String,
     /// Nom du fichier, sans son dossier.
     pub name: String,
-    /// Taille en octets.
-    pub size_bytes: u64,
+    /// Taille en octets, absente si elle n'a pas pu être mesurée.
+    pub size_bytes: Option<u64>,
 }
 
 /// Aperçu : nombre, taille, liste et jeton lié à cette liste (US-037.2).

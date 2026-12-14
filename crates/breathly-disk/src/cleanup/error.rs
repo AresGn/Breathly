@@ -77,7 +77,8 @@ impl CleanError {
             | PlatformError::StandardPathUnavailable { .. }
             | PlatformError::TempDirUnsafe
             | PlatformError::PathUnresolvable
-            | PlatformError::EntropyUnavailable => Self::TrashUnavailable,
+            | PlatformError::EntropyUnavailable
+            | PlatformError::PrivateFileUnwritable => Self::TrashUnavailable,
         }
     }
 }

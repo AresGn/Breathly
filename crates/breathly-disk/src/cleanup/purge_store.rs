@@ -1,6 +1,5 @@
 //! Jeton du vidage, lié à la liste de l'aperçu, à usage unique (SEC3, US-037).
 
-use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -10,8 +9,7 @@ use breathly_platform::{ByteSize, TrashItemId};
 
 use super::error::CleanError;
 use super::token::{CONFIRMATION_TTL, random_token};
-
-const USED_LIMIT: usize = 64;
+use super::token_store::{NewGrant, TokenMap};
 
 /// Identifiant opaque d'un élément listé. Ce n'est pas un chemin (SEC3).
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -80,7 +78,7 @@ impl fmt::Debug for PurgeToken {
 pub(super) struct SnapshotDraft {
     pub trash_id: TrashItemId,
     pub original_path: PathBuf,
-    pub size: ByteSize,
+    pub size: Option<ByteSize>,
     pub name: String,
 }
 
@@ -89,7 +87,7 @@ pub(super) struct SnapshotItem {
     pub id: PurgeItemId,
     pub trash_id: TrashItemId,
     pub original_path: PathBuf,
-    pub size: ByteSize,
+    pub size: Option<ByteSize>,
     pub name: String,
 }
 
@@ -103,15 +101,9 @@ impl fmt::Debug for SnapshotItem {
     }
 }
 
-struct Grant {
-    items: Vec<SnapshotItem>,
-    expires_at: SystemTime,
-}
-
 struct State {
     next_item: u64,
-    live: HashMap<PurgeToken, Grant>,
-    used: VecDeque<PurgeToken>,
+    grants: TokenMap<PurgeToken, Vec<SnapshotItem>>,
 }
 
 /// Conserve les listes confirmables du vidage. Distinct du jeton de nettoyage (TS-04).
@@ -127,8 +119,7 @@ impl PurgeStore {
             ttl,
             state: Mutex::new(State {
                 next_item: 1,
-                live: HashMap::new(),
-                used: VecDeque::new(),
+                grants: TokenMap::new(),
             }),
         }
     }
@@ -152,14 +143,24 @@ impl PurgeStore {
         let expires_at = now.checked_add(self.ttl).ok_or(CleanError::ClockRange)?;
         let mut state = self.lock();
         let listed = assign_ids(&mut state, items);
-        state.live.insert(
-            token.clone(),
-            Grant {
-                items: listed.clone(),
-                expires_at,
-            },
-        );
+        state.grants.insert(NewGrant {
+            key: token.clone(),
+            value: listed.clone(),
+            expires_at,
+        });
         Ok((token, listed))
+    }
+
+    /// Lit le jeton sans le consommer. Un identifiant hors liste peut encore être corrigé.
+    ///
+    /// # Errors
+    /// `TokenInvalid`, `TokenExpired` ou `TokenUsed`. Rien n'est modifié sur le disque.
+    pub(super) fn inspect(
+        &self,
+        token: &PurgeToken,
+        now: SystemTime,
+    ) -> Result<Vec<SnapshotItem>, CleanError> {
+        self.lock().grants.inspect(token, now).cloned()
     }
 
     /// Consomme le jeton et rend sa liste. Un second appel est refusé.
@@ -171,18 +172,7 @@ impl PurgeStore {
         token: &PurgeToken,
         now: SystemTime,
     ) -> Result<Vec<SnapshotItem>, CleanError> {
-        let mut state = self.lock();
-        if state.used.contains(token) {
-            return Err(CleanError::TokenUsed);
-        }
-        let Some(grant) = state.live.remove(token) else {
-            return Err(CleanError::TokenInvalid);
-        };
-        remember_used(&mut state, token.clone());
-        if now >= grant.expires_at {
-            return Err(CleanError::TokenExpired);
-        }
-        Ok(grant.items)
+        self.lock().grants.consume(token, now)
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
@@ -207,11 +197,4 @@ fn assign_ids(state: &mut State, items: Vec<SnapshotDraft>) -> Vec<SnapshotItem>
             }
         })
         .collect()
-}
-
-fn remember_used(state: &mut State, spent: PurgeToken) {
-    if state.used.len() == USED_LIMIT {
-        state.used.pop_front();
-    }
-    state.used.push_back(spent);
 }

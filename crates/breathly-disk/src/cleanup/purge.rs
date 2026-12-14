@@ -10,7 +10,8 @@ use std::time::SystemTime;
 use breathly_platform::{ByteSize, TrashItem, TrashProvider};
 
 use super::error::CleanError;
-use super::purge_history::{HistoryOutcome, PendingPurge, PurgeHistory, PurgeNote};
+use super::history_format::{HistoryOutcome, PendingPurge, PurgeNote};
+use super::purge_history::PurgeHistory;
 use super::purge_store::{PurgeItemId, PurgeStore, PurgeToken, SnapshotDraft, SnapshotItem};
 
 /// Ce que l'interface peut montrer : un identifiant opaque, le nom du fichier, sa taille. Jamais le chemin.
@@ -18,7 +19,7 @@ use super::purge_store::{PurgeItemId, PurgeStore, PurgeToken, SnapshotDraft, Sna
 pub struct ListedTrashItem {
     pub id: PurgeItemId,
     pub name: String,
-    pub size: ByteSize,
+    pub size: Option<ByteSize>,
 }
 
 /// Nombre, taille, liste consultable et jeton lié à cette liste (US-037.2).
@@ -77,38 +78,48 @@ pub fn preview_purge(request: &PreviewPurge<'_>) -> Result<PurgePreview, CleanEr
 /// l'aperçu, si l'historique n'est pas inscriptible, ou si la corbeille refuse. Dans tous ces cas
 /// la corbeille reste en l'état (le fournisseur ne détruit rien quand il échoue).
 pub fn purge_listed(request: &PurgeRequest<'_>) -> Result<PurgeOutcome, CleanError> {
-    let snapshot = request.store.consume(request.token, request.now)?;
+    let snapshot = request.store.inspect(request.token, request.now)?;
     let selected = select(&snapshot, request.item_ids)?;
     if selected.is_empty() {
-        return Ok(PurgeOutcome {
-            freed: ByteSize::from_bytes(0),
-            count: 0,
-            history_settled: true,
-        });
+        request.store.consume(request.token, request.now)?;
+        return Ok(empty_outcome());
     }
     let pending = request
         .history
         .record_pending(&notes_of(&selected), request.now)?;
+    consume_then_destroy(request, &pending, &selected)
+}
+
+fn consume_then_destroy(
+    request: &PurgeRequest<'_>,
+    pending: &PendingPurge,
+    selected: &[SnapshotItem],
+) -> Result<PurgeOutcome, CleanError> {
+    if let Err(error) = request.store.consume(request.token, request.now) {
+        // L'entrée reste « pending » si cette écriture échoue : le vidage n'a pas commencé.
+        let _ = request
+            .history
+            .record_outcome(pending, HistoryOutcome::Error);
+        return Err(error);
+    }
     destroy(&Destruction {
         trash: request.trash,
         history: request.history,
-        pending: &pending,
-        selected: &selected,
+        pending,
+        selected,
     })
 }
 
 fn draft_of(item: TrashItem) -> SnapshotDraft {
-    let name = file_name(&item.original_path);
     SnapshotDraft {
         trash_id: item.id,
-        original_path: item.original_path,
+        original_path: item.original_path.clone(),
         size: item.size,
-        name,
+        name: file_name(&item.original_path),
     }
 }
 
 fn preview_of(issued: PurgeToken, items: &[SnapshotItem]) -> PurgePreview {
-    let size = sum_sizes(items);
     let listed = items
         .iter()
         .map(|item| ListedTrashItem {
@@ -120,15 +131,15 @@ fn preview_of(issued: PurgeToken, items: &[SnapshotItem]) -> PurgePreview {
     PurgePreview {
         token: issued, // secret-scan: allow — jeton de confirmation, pas un secret
         count: count_of(items.len()),
-        size,
+        size: sum_sizes(items.iter().filter_map(|item| item.size)),
         items: listed,
     }
 }
 
-fn select<'a>(
-    snapshot: &'a [SnapshotItem],
+fn select(
+    snapshot: &[SnapshotItem],
     wanted: &[PurgeItemId],
-) -> Result<Vec<&'a SnapshotItem>, CleanError> {
+) -> Result<Vec<SnapshotItem>, CleanError> {
     let known: BTreeSet<&PurgeItemId> = snapshot.iter().map(|item| &item.id).collect();
     if wanted.iter().any(|id| !known.contains(id)) {
         return Err(CleanError::PurgeMismatch);
@@ -137,6 +148,7 @@ fn select<'a>(
     Ok(snapshot
         .iter()
         .filter(|item| chosen.contains(&item.id))
+        .cloned()
         .collect())
 }
 
@@ -144,7 +156,7 @@ struct Destruction<'a> {
     trash: &'a dyn TrashProvider,
     history: &'a PurgeHistory,
     pending: &'a PendingPurge,
-    selected: &'a [&'a SnapshotItem],
+    selected: &'a [SnapshotItem],
 }
 
 fn destroy(job: &Destruction<'_>) -> Result<PurgeOutcome, CleanError> {
@@ -155,9 +167,9 @@ fn destroy(job: &Destruction<'_>) -> Result<PurgeOutcome, CleanError> {
         .collect();
     if let Err(error) = job.trash.purge(&ids) {
         // L'entrée reste « pending » si cette écriture échoue : le vidage n'a pas eu lieu.
-        job.history
-            .record_outcome(job.pending, HistoryOutcome::Error)
-            .ok();
+        let _ = job
+            .history
+            .record_outcome(job.pending, HistoryOutcome::Error);
         return Err(CleanError::from_trash(&error));
     }
     let history_settled = job
@@ -165,13 +177,13 @@ fn destroy(job: &Destruction<'_>) -> Result<PurgeOutcome, CleanError> {
         .record_outcome(job.pending, HistoryOutcome::Ok)
         .is_ok();
     Ok(PurgeOutcome {
-        freed: sum_sizes_ref(job.selected),
+        freed: sum_sizes(job.selected.iter().filter_map(|item| item.size)),
         count: count_of(job.selected.len()),
         history_settled,
     })
 }
 
-fn notes_of(items: &[&SnapshotItem]) -> Vec<PurgeNote> {
+fn notes_of(items: &[SnapshotItem]) -> Vec<PurgeNote> {
     items
         .iter()
         .map(|item| PurgeNote {
@@ -182,16 +194,18 @@ fn notes_of(items: &[&SnapshotItem]) -> Vec<PurgeNote> {
         .collect()
 }
 
-fn sum_sizes(items: &[SnapshotItem]) -> ByteSize {
-    items.iter().fold(ByteSize::from_bytes(0), |total, item| {
-        total.saturating_add(item.size)
-    })
+fn empty_outcome() -> PurgeOutcome {
+    PurgeOutcome {
+        freed: ByteSize::from_bytes(0),
+        count: 0,
+        history_settled: true,
+    }
 }
 
-fn sum_sizes_ref(items: &[&SnapshotItem]) -> ByteSize {
-    items.iter().fold(ByteSize::from_bytes(0), |total, item| {
-        total.saturating_add(item.size)
-    })
+fn sum_sizes(sizes: impl IntoIterator<Item = ByteSize>) -> ByteSize {
+    sizes
+        .into_iter()
+        .fold(ByteSize::from_bytes(0), ByteSize::saturating_add)
 }
 
 fn count_of(len: usize) -> u64 {

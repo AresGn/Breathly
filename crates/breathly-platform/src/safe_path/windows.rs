@@ -36,21 +36,8 @@ impl Held {
 
     /// Les handles de la chaîne vivent pendant la mesure. Un changement de volume n'est pas détecté sous Windows.
     pub(super) fn byte_size(&self) -> Result<u64, MeasureError> {
-        measure(&self.item)
+        super::unfollowed_byte_size(&self.item).map(crate::units::ByteSize::bytes)
     }
-}
-
-fn measure(path: &Path) -> Result<u64, MeasureError> {
-    let meta = fs::symlink_metadata(path).map_err(|_| MeasureError::Failed)?;
-    if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 || !meta.is_dir() {
-        return Ok(meta.len());
-    }
-    let mut total = 0_u64;
-    for entry in fs::read_dir(path).map_err(|_| MeasureError::Failed)? {
-        let entry = entry.map_err(|_| MeasureError::Failed)?;
-        total = total.saturating_add(measure(&entry.path())?);
-    }
-    Ok(total)
 }
 
 pub(super) fn hold(root: &Path, below: &[&OsStr]) -> Result<Held, AnchorRefusal> {

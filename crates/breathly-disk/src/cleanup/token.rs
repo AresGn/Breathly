@@ -1,6 +1,5 @@
 //! Jeton de confirmation lié à un plan, à usage unique et expirant (SEC3, TS-04).
 
-use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
@@ -9,11 +8,10 @@ use breathly_platform::fill_random;
 
 use super::error::CleanError;
 use super::plan::{ItemId, PlannedItem, SelectedItem};
+use super::token_store::{NewGrant, TokenMap};
 
 /// Durée de validité d'une confirmation. Valeur de départ : le temps d'un écran de confirmation.
 pub const CONFIRMATION_TTL: Duration = Duration::from_mins(15);
-
-const USED_LIMIT: usize = 64;
 
 /// Jeton opaque. Son `Debug` ne montre pas la valeur.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -52,15 +50,9 @@ pub struct Issued {
     pub ids: Vec<ItemId>,
 }
 
-struct Grant {
-    plan: Vec<PlannedItem>,
-    expires_at: SystemTime,
-}
-
 struct State {
     next_item: u64,
-    live: HashMap<ConfirmationToken, Grant>,
-    used: VecDeque<ConfirmationToken>,
+    grants: TokenMap<ConfirmationToken, Vec<PlannedItem>>,
 }
 
 /// Conserve les plans confirmables. `issue` est le point que la simulation appellera.
@@ -76,8 +68,7 @@ impl ConfirmationStore {
             ttl,
             state: Mutex::new(State {
                 next_item: 1,
-                live: HashMap::new(),
-                used: VecDeque::new(),
+                grants: TokenMap::new(),
             }),
         }
     }
@@ -96,7 +87,11 @@ impl ConfirmationStore {
         let mut state = self.lock();
         let plan = plan_of(&mut state, items);
         let ids = plan.iter().map(|item| item.id().clone()).collect();
-        state.live.insert(token.clone(), Grant { plan, expires_at });
+        state.grants.insert(NewGrant {
+            key: token.clone(),
+            value: plan,
+            expires_at,
+        });
         Ok(Issued {
             confirmation: token,
             ids,
@@ -112,18 +107,7 @@ impl ConfirmationStore {
         token: &ConfirmationToken,
         now: SystemTime,
     ) -> Result<Vec<PlannedItem>, CleanError> {
-        let mut state = self.lock();
-        if state.used.contains(token) {
-            return Err(CleanError::TokenUsed);
-        }
-        let Some(grant) = state.live.remove(token) else {
-            return Err(CleanError::TokenInvalid);
-        };
-        remember_used(&mut state, token.clone());
-        if now >= grant.expires_at {
-            return Err(CleanError::TokenExpired);
-        }
-        Ok(grant.plan)
+        self.lock().grants.consume(token, now)
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
@@ -142,13 +126,6 @@ fn plan_of(state: &mut State, items: Vec<SelectedItem>) -> Vec<PlannedItem> {
             PlannedItem::new(id, item)
         })
         .collect()
-}
-
-fn remember_used(state: &mut State, spent: ConfirmationToken) {
-    if state.used.len() == USED_LIMIT {
-        state.used.pop_front();
-    }
-    state.used.push_back(spent);
 }
 
 pub(super) fn random_token() -> Result<String, CleanError> {

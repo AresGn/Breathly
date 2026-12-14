@@ -3,10 +3,8 @@
 //! `start_disk_analysis` (ticket #62) inclut ce constat : taille lue par `TrashProvider`, niveau 🟡,
 //! jamais sélectionné par défaut. Le vidage suit son propre aperçu, pas la simulation des fichiers.
 
-use breathly_platform::{ByteSize, TrashProvider};
+use breathly_platform::{ByteSize, PlatformError, TrashProvider};
 use breathly_rules::RiskLevel;
-
-use crate::cleanup::CleanError;
 
 /// L'élément distinct « vider la corbeille » tel que l'analyse le rend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,14 +47,13 @@ impl TrashElement {
 /// Lit la taille de la corbeille auprès du fournisseur. Ne modifie rien.
 ///
 /// # Errors
-/// [`CleanError::TrashUnavailable`] si la corbeille ne se lit pas.
-pub fn trash_element(trash: &dyn TrashProvider) -> Result<TrashElement, CleanError> {
-    let items = trash
-        .list()
-        .map_err(|error| CleanError::from_trash(&error))?;
-    let size = items.iter().fold(ByteSize::from_bytes(0), |total, item| {
-        total.saturating_add(item.size)
-    });
+/// [`PlatformError::TrashUnavailable`] si la corbeille ne se lit pas.
+pub fn trash_element(trash: &dyn TrashProvider) -> Result<TrashElement, PlatformError> {
+    let items = trash.list()?;
+    let size = items
+        .iter()
+        .filter_map(|item| item.size)
+        .fold(ByteSize::from_bytes(0), ByteSize::saturating_add);
     let count = u64::try_from(items.len()).unwrap_or(u64::MAX);
     Ok(TrashElement { size, count })
 }

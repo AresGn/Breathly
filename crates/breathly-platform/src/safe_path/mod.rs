@@ -7,6 +7,7 @@
 mod measure;
 #[cfg(unix)]
 mod unix;
+mod walk;
 #[cfg(unix)]
 use unix as os;
 #[cfg(windows)]
@@ -22,6 +23,7 @@ use std::path::{Component, Path, PathBuf};
 use thiserror::Error;
 
 pub use measure::MeasureError;
+pub(crate) use walk::unfollowed_byte_size;
 
 use crate::error::PlatformError;
 use crate::units::ByteSize;

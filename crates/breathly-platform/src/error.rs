@@ -38,6 +38,8 @@ pub enum PlatformError {
     PathUnresolvable,
     #[error("le système n'a pas fourni d'aléa")]
     EntropyUnavailable,
+    #[error("fichier local non inscriptible aux droits du compte")]
+    PrivateFileUnwritable,
 }
 
 impl PlatformError {
@@ -54,6 +56,21 @@ impl PlatformError {
     }
 
     const fn names(&self) -> (&'static str, &'static str) {
+        match self {
+            Self::MeasureUnavailable { .. }
+            | Self::TrashUnavailable
+            | Self::TrashSourceMissing
+            | Self::TrashItemNotFound { .. }
+            | Self::RestoreCollision { .. } => self.trash_names(),
+            Self::StandardPathUnavailable { .. }
+            | Self::TempDirUnsafe
+            | Self::PathUnresolvable
+            | Self::EntropyUnavailable
+            | Self::PrivateFileUnwritable => self.file_names(),
+        }
+    }
+
+    const fn trash_names(&self) -> (&'static str, &'static str) {
         match self {
             Self::MeasureUnavailable { .. } => (
                 "platform.measure_unavailable",
@@ -75,6 +92,16 @@ impl PlatformError {
                 "platform.restore_collision",
                 "errors.platform.restore_collision",
             ),
+            Self::StandardPathUnavailable { .. }
+            | Self::TempDirUnsafe
+            | Self::PathUnresolvable
+            | Self::EntropyUnavailable
+            | Self::PrivateFileUnwritable => self.file_names(),
+        }
+    }
+
+    const fn file_names(&self) -> (&'static str, &'static str) {
+        match self {
             Self::StandardPathUnavailable { .. } => (
                 "platform.standard_path_unavailable",
                 "errors.platform.standard_path_unavailable",
@@ -91,6 +118,15 @@ impl PlatformError {
                 "platform.entropy_unavailable",
                 "errors.platform.entropy_unavailable",
             ),
+            Self::PrivateFileUnwritable => (
+                "platform.private_file_unwritable",
+                "errors.platform.private_file_unwritable",
+            ),
+            Self::MeasureUnavailable { .. }
+            | Self::TrashUnavailable
+            | Self::TrashSourceMissing
+            | Self::TrashItemNotFound { .. }
+            | Self::RestoreCollision { .. } => self.trash_names(),
         }
     }
 }
@@ -116,6 +152,7 @@ mod tests {
             PlatformError::TempDirUnsafe,
             PlatformError::PathUnresolvable,
             PlatformError::EntropyUnavailable,
+            PlatformError::PrivateFileUnwritable,
         ];
         for error in errors {
             assert!(error.code().starts_with("platform."));

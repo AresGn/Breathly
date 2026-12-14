@@ -13,6 +13,6 @@ id: string,
  */
 name: string, 
 /**
- * Taille en octets.
+ * Taille en octets, absente si elle n'a pas pu être mesurée.
  */
-sizeBytes: number, };
+sizeBytes: number | null, };

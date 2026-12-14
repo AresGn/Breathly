@@ -169,7 +169,7 @@ fn preview_dto(preview: breathly_disk::PurgePreview) -> PurgePreviewDto {
             .map(|item| PurgeListItem {
                 id: item.id.as_str().to_owned(),
                 name: item.name,
-                size_bytes: item.size.bytes(),
+                size_bytes: item.size.map(breathly_platform::ByteSize::bytes),
             })
             .collect(),
     }
