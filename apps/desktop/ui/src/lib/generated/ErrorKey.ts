@@ -3,4 +3,4 @@
 /**
  * Clé de catalogue (`errors.<code>`) associée à un [`ErrorCode`].
  */
-export type ErrorKey = "errors.desktop.not_implemented" | "errors.tasks.already_running" | "errors.tasks.unknown_id" | "errors.tasks.not_running" | "errors.tasks.panicked" | "errors.tasks.spawn_failed" | "errors.tasks.id_exhausted" | "errors.tasks.ended_without_terminal";
+export type ErrorKey = "errors.desktop.not_implemented" | "errors.tasks.already_running" | "errors.tasks.unknown_id" | "errors.tasks.not_running" | "errors.tasks.panicked" | "errors.tasks.spawn_failed" | "errors.tasks.id_exhausted" | "errors.tasks.ended_without_terminal" | "errors.clean.token_invalid" | "errors.clean.token_expired" | "errors.clean.token_used" | "errors.clean.empty_selection" | "errors.clean.entropy_unavailable" | "errors.clean.clock_range" | "errors.clean.purge_mismatch" | "errors.clean.trash_unavailable" | "errors.clean.trash_item_missing" | "errors.clean.history_unwritable";

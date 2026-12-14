@@ -101,6 +101,10 @@ fn invoke_with_body(
 fn command_body(command: &str) -> tauri::ipc::InvokeBody {
     match command {
         "cancel_task" => tauri::ipc::InvokeBody::Json(serde_json::json!({ "taskId": 0 })),
+        "purge_trash" => tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "items": [],
+            "token": "nope"
+        })),
         _ => tauri::ipc::InvokeBody::default(),
     }
 }
@@ -202,7 +206,10 @@ fn command_was_authorized(
             let Some(code) = error.get("code").and_then(Value::as_str) else {
                 return false;
             };
-            matches!(code, "desktop.not_implemented" | "tasks.unknown_id")
+            matches!(
+                code,
+                "desktop.not_implemented" | "tasks.unknown_id" | "clean.token_invalid"
+            )
         }
     }
 }

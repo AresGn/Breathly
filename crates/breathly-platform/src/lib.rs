@@ -9,11 +9,14 @@ mod disk;
 mod error;
 mod open_file;
 mod paths;
+mod private_fs;
 mod process;
 mod random;
 mod safe_path;
 mod system;
 mod system_paths;
+#[cfg(any(windows, target_os = "linux"))]
+mod system_trash;
 mod temp_guard;
 mod temperature;
 mod trash;
@@ -27,6 +30,7 @@ pub use disk::{DiskInspector, Volume, VolumeRole, VolumeSpace};
 pub use error::{Measure, PlatformError};
 pub use open_file::{OpenFileInspector, OpenFileStatus, SystemOpenFiles};
 pub use paths::{StandardPath, StandardPaths, UserFolder};
+pub use private_fs::{append_private, write_private};
 pub use process::{
     Executable, ExecutableOrigin, MemoryUsage, Packaging, ProcessInspector, ProcessRole,
     ProcessSnapshot,
@@ -35,6 +39,8 @@ pub use random::fill_random;
 pub use safe_path::{AnchorRefusal, CanonicalPath, MeasureError, PathAnchor};
 pub use system::{CpuTimes, MemoryStatus, SwapDevice, SwapKind, SwapStatus, SystemInspector};
 pub use system_paths::SystemStandardPaths;
+#[cfg(any(windows, target_os = "linux"))]
+pub use system_trash::SystemTrash;
 pub use temperature::{TemperatureReader, TemperatureReading};
 pub use trash::{TrashItem, TrashItemId, TrashProvider};
 pub use units::{ByteSize, Celsius, InvalidValue, ProcessId, ProcessName};

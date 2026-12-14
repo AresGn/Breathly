@@ -43,6 +43,16 @@ impl MemoryTrash {
     }
 }
 
+fn restore_one(state: &mut State, id: &TrashItemId) {
+    let Some(item) = state.trashed.remove(id) else {
+        return;
+    };
+    let Some(size) = item.size else {
+        return;
+    };
+    state.files.insert(item.original_path, size);
+}
+
 /// Vérifie que tous les éléments sont dans la corbeille avant d'agir : tout ou rien.
 fn check_all_trashed(state: &State, items: &[TrashItemId]) -> Result<(), PlatformError> {
     match items.iter().find(|id| !state.trashed.contains_key(*id)) {
@@ -76,7 +86,7 @@ impl TrashProvider for MemoryTrash {
         let item = TrashItem {
             id: id.clone(),
             original_path: path.to_path_buf(),
-            size,
+            size: Some(size),
             deleted_at: SystemTime::UNIX_EPOCH,
         };
         state.trashed.insert(id.clone(), item);
@@ -96,9 +106,7 @@ impl TrashProvider for MemoryTrash {
             });
         }
         for id in items {
-            if let Some(item) = state.trashed.remove(id) {
-                state.files.insert(item.original_path, item.size);
-            }
+            restore_one(&mut state, id);
         }
         Ok(())
     }
@@ -136,7 +144,7 @@ mod tests {
         let listed = trash.list().unwrap();
         assert_eq!(listed.len(), 2);
         assert_eq!(listed[0].original_path, Path::new(REPORT));
-        assert_eq!(listed[0].size, ByteSize::from_bytes(10));
+        assert_eq!(listed[0].size, Some(ByteSize::from_bytes(10)));
 
         trash.restore(std::slice::from_ref(&report)).unwrap();
         assert!(trash.has_file(Path::new(REPORT)));

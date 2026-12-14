@@ -41,6 +41,36 @@ pub(crate) enum ErrorCode {
     /// Le canal du relais s'est fermé sans message terminal.
     #[serde(rename = "tasks.ended_without_terminal")]
     TasksEndedWithoutTerminal,
+    /// Jeton de confirmation inconnu.
+    #[serde(rename = "clean.token_invalid")]
+    CleanTokenInvalid,
+    /// Jeton de confirmation expiré.
+    #[serde(rename = "clean.token_expired")]
+    CleanTokenExpired,
+    /// Jeton de confirmation déjà utilisé.
+    #[serde(rename = "clean.token_used")]
+    CleanTokenUsed,
+    /// Aucun élément sélectionné.
+    #[serde(rename = "clean.empty_selection")]
+    CleanEmptySelection,
+    /// Aléa indisponible pour émettre un jeton.
+    #[serde(rename = "clean.entropy_unavailable")]
+    CleanEntropyUnavailable,
+    /// Horloge inutilisable.
+    #[serde(rename = "clean.clock_range")]
+    CleanClockRange,
+    /// La sélection n'est pas celle de l'aperçu.
+    #[serde(rename = "clean.purge_mismatch")]
+    CleanPurgeMismatch,
+    /// Corbeille inutilisable.
+    #[serde(rename = "clean.trash_unavailable")]
+    CleanTrashUnavailable,
+    /// Élément de l'aperçu absent de la corbeille.
+    #[serde(rename = "clean.trash_item_missing")]
+    CleanTrashItemMissing,
+    /// Historique non inscriptible : rien n'est purgé.
+    #[serde(rename = "clean.history_unwritable")]
+    CleanHistoryUnwritable,
 }
 
 impl ErrorCode {
@@ -56,6 +86,16 @@ impl ErrorCode {
             Self::TasksSpawnFailed => "tasks.spawn_failed",
             Self::TasksIdExhausted => "tasks.id_exhausted",
             Self::TasksEndedWithoutTerminal => "tasks.ended_without_terminal",
+            Self::CleanTokenInvalid => "clean.token_invalid",
+            Self::CleanTokenExpired => "clean.token_expired",
+            Self::CleanTokenUsed => "clean.token_used",
+            Self::CleanEmptySelection => "clean.empty_selection",
+            Self::CleanEntropyUnavailable => "clean.entropy_unavailable",
+            Self::CleanClockRange => "clean.clock_range",
+            Self::CleanPurgeMismatch => "clean.purge_mismatch",
+            Self::CleanTrashUnavailable => "clean.trash_unavailable",
+            Self::CleanTrashItemMissing => "clean.trash_item_missing",
+            Self::CleanHistoryUnwritable => "clean.history_unwritable",
         }
     }
 
@@ -71,6 +111,16 @@ impl ErrorCode {
             Self::TasksSpawnFailed => ErrorKey::TasksSpawnFailed,
             Self::TasksIdExhausted => ErrorKey::TasksIdExhausted,
             Self::TasksEndedWithoutTerminal => ErrorKey::TasksEndedWithoutTerminal,
+            Self::CleanTokenInvalid => ErrorKey::CleanTokenInvalid,
+            Self::CleanTokenExpired => ErrorKey::CleanTokenExpired,
+            Self::CleanTokenUsed => ErrorKey::CleanTokenUsed,
+            Self::CleanEmptySelection => ErrorKey::CleanEmptySelection,
+            Self::CleanEntropyUnavailable => ErrorKey::CleanEntropyUnavailable,
+            Self::CleanClockRange => ErrorKey::CleanClockRange,
+            Self::CleanPurgeMismatch => ErrorKey::CleanPurgeMismatch,
+            Self::CleanTrashUnavailable => ErrorKey::CleanTrashUnavailable,
+            Self::CleanTrashItemMissing => ErrorKey::CleanTrashItemMissing,
+            Self::CleanHistoryUnwritable => ErrorKey::CleanHistoryUnwritable,
         }
     }
 }
@@ -108,6 +158,36 @@ pub(crate) enum ErrorKey {
     /// Clé de traduction pour `tasks.ended_without_terminal`.
     #[serde(rename = "errors.tasks.ended_without_terminal")]
     TasksEndedWithoutTerminal,
+    /// Clé de traduction pour `clean.token_invalid`.
+    #[serde(rename = "errors.clean.token_invalid")]
+    CleanTokenInvalid,
+    /// Clé de traduction pour `clean.token_expired`.
+    #[serde(rename = "errors.clean.token_expired")]
+    CleanTokenExpired,
+    /// Clé de traduction pour `clean.token_used`.
+    #[serde(rename = "errors.clean.token_used")]
+    CleanTokenUsed,
+    /// Clé de traduction pour `clean.empty_selection`.
+    #[serde(rename = "errors.clean.empty_selection")]
+    CleanEmptySelection,
+    /// Clé de traduction pour `clean.entropy_unavailable`.
+    #[serde(rename = "errors.clean.entropy_unavailable")]
+    CleanEntropyUnavailable,
+    /// Clé de traduction pour `clean.clock_range`.
+    #[serde(rename = "errors.clean.clock_range")]
+    CleanClockRange,
+    /// Clé de traduction pour `clean.purge_mismatch`.
+    #[serde(rename = "errors.clean.purge_mismatch")]
+    CleanPurgeMismatch,
+    /// Clé de traduction pour `clean.trash_unavailable`.
+    #[serde(rename = "errors.clean.trash_unavailable")]
+    CleanTrashUnavailable,
+    /// Clé de traduction pour `clean.trash_item_missing`.
+    #[serde(rename = "errors.clean.trash_item_missing")]
+    CleanTrashItemMissing,
+    /// Clé de traduction pour `clean.history_unwritable`.
+    #[serde(rename = "errors.clean.history_unwritable")]
+    CleanHistoryUnwritable,
 }
 
 /// Erreur renvoyée par une commande Tauri.
