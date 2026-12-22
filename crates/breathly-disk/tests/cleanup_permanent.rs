@@ -35,8 +35,7 @@ impl Bench {
 
     fn clean(&self, plan: Vec<PlannedItem>) -> CleanupReport {
         let clock = Arc::new(FixedClock::new(SystemTime::UNIX_EPOCH));
-        let mut cleanup = Cleanup::new(plan);
-        cleanup.run(
+        Cleanup::new(plan).run(
             &CleanupPorts {
                 guardrails: &Guardrails::new(&self.fixture.paths, &self.fixture.open_files),
                 journal: &CleanupHistory::new(self.history(), clock),
@@ -45,8 +44,7 @@ impl Bench {
                 should_stop: &|| false,
             },
             &mut |_| {},
-        );
-        cleanup.report().clone()
+        )
     }
 }
 

@@ -8,7 +8,8 @@ use breathly_platform::Clock;
 use super::error::CleanError;
 use super::history_file::HistoryFile;
 use super::history_format::{
-    HistoryAction, HistoryNote, HistoryOutcome, pending_line, settle, settle_trashed,
+    HistoryAction, HistoryNote, HistoryOutcome, pending_line, settle, settle_partial,
+    settle_trashed,
 };
 use super::history_time::rfc3339_utc;
 use super::journal::{CleanupJournal, EntryOutcome, EntryRef, PendingEntry};
@@ -52,6 +53,7 @@ impl CleanupJournal for CleanupHistory {
         let replacement = match outcome {
             EntryOutcome::Trashed(id) => settle_trashed(pending, id.as_str()),
             EntryOutcome::Permanent => settle(pending, HistoryOutcome::Ok),
+            EntryOutcome::Partial { freed } => settle_partial(pending, *freed),
             EntryOutcome::Skipped => settle(pending, HistoryOutcome::Skipped),
             EntryOutcome::Failed => settle(pending, HistoryOutcome::Error),
             EntryOutcome::Uncertain => settle(pending, HistoryOutcome::Uncertain),

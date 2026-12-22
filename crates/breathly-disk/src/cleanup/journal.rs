@@ -49,6 +49,10 @@ pub struct PendingEntry<'a> {
 pub enum EntryOutcome {
     Trashed(TrashItemId),
     Permanent,
+    /// Suppression définitive interrompue : `freed` octets sont perdus, le reste est en place.
+    Partial {
+        freed: ByteSize,
+    },
     Skipped,
     Failed,
     /// L'élément n'est plus à sa place, et Breathly ne sait pas le restaurer.

@@ -26,6 +26,7 @@ impl HistoryAction {
 #[derive(Clone, Copy)]
 pub(super) enum HistoryOutcome {
     Ok,
+    Partial,
     Skipped,
     Error,
     Uncertain,
@@ -35,6 +36,7 @@ impl HistoryOutcome {
     const fn key(self) -> &'static str {
         match self {
             Self::Ok => "ok",
+            Self::Partial => "partial",
             Self::Skipped => "skipped",
             Self::Error => "error",
             Self::Uncertain => "uncertain",
@@ -86,6 +88,14 @@ pub(super) fn settle_trashed(pending: &str, trash_ref: &str) -> Result<Replaceme
     let mut replacement = settle(pending, HistoryOutcome::Ok)?;
     let reference = json_string(trash_ref);
     replacement.settled = with_value(&replacement.settled, ("\"trash_ref\":", &reference))?;
+    Ok(replacement)
+}
+
+/// La même entrée, supprimée en partie : `size_bytes` devient ce qui est perdu.
+pub(super) fn settle_partial(pending: &str, freed: ByteSize) -> Result<Replacement, CleanError> {
+    let mut replacement = settle(pending, HistoryOutcome::Partial)?;
+    let size = json_size(Some(freed));
+    replacement.settled = with_value(&replacement.settled, ("\"size_bytes\":", &size))?;
     Ok(replacement)
 }
 

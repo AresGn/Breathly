@@ -5,6 +5,7 @@
 //! suivre de lien). Aucun autre crate ne compare des chemins à la main.
 
 mod measure;
+mod removed;
 #[cfg(unix)]
 mod unix;
 mod walk;

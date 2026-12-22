@@ -12,7 +12,7 @@ use breathly_disk::{
     EntryOutcome, Guardrails, ItemState, PendingEntry,
 };
 use breathly_platform::fake::{FakeItemActions, FixedClock, FolderTrash, TrashMood};
-use breathly_platform::{SystemItemTrasher, TrashProvider};
+use breathly_platform::{ByteSize, SystemItemTrasher, TrashProvider};
 
 mod common;
 use common::cleanup::plan;
@@ -48,8 +48,8 @@ impl Bench {
     }
 
     fn clean(&self, items: &[(&str, &Path)]) -> Result<CleanupReport, Box<dyn std::error::Error>> {
-        let mut cleanup = Cleanup::new(plan(&self.fixture, items)?);
-        cleanup.run(
+        let cleanup = Cleanup::new(plan(&self.fixture, items)?);
+        Ok(cleanup.run(
             &CleanupPorts {
                 guardrails: &Guardrails::new(&self.fixture.paths, &self.fixture.open_files),
                 journal: &self.history(),
@@ -58,8 +58,7 @@ impl Bench {
                 should_stop: &|| false,
             },
             &mut |_| {},
-        );
-        Ok(cleanup.report().clone())
+        ))
     }
 }
 
@@ -140,6 +139,24 @@ fn an_unconfirmed_item_is_uncertain_in_the_history() -> TestResult {
     let report = bench.clean(&[("review", &item)])?;
     assert!(matches!(report.items()[0].state, ItemState::Failed(_)));
     assert!(bench.lines()?[0].ends_with("\"outcome\":\"uncertain\"}"));
+    Ok(())
+}
+
+#[test]
+fn a_partial_deletion_keeps_what_was_lost_in_the_history() -> TestResult {
+    let bench = Bench::new()?;
+    let demo = rule("safe")?;
+    let history = bench.history();
+    let entry = history.open_entry(&PendingEntry {
+        rule: demo.id(),
+        path: Path::new("/fake/\"size_bytes\":1"),
+        size: Some(ByteSize::from_bytes(100)),
+        destination: Some(Destination::Permanent),
+    })?;
+    let freed = ByteSize::from_bytes(40);
+    history.close_entry(&entry, &EntryOutcome::Partial { freed })?;
+    let ending = "\"size_bytes\":40,\"destination\":\"permanent\",\"trash_ref\":null,\"outcome\":\"partial\"}";
+    assert!(bench.lines()?[0].ends_with(ending));
     Ok(())
 }
 
