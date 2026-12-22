@@ -6,6 +6,7 @@ use thiserror::Error;
 
 use crate::safe_path::PathAnchor;
 use crate::trash::TrashItemId;
+use crate::units::ByteSize;
 
 /// Pourquoi l'action n'a pas abouti. Aucune variante ne porte de chemin (SEC9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -22,6 +23,11 @@ pub enum ActionError {
     /// La corbeille a refusé l'élément et il n'a pas pu revenir à sa place : il est intact dans la quarantaine.
     #[error("l'élément est resté dans la quarantaine")]
     LeftInQuarantine,
+    /// Une suppression définitive s'est interrompue dans un dossier : `freed` octets sont perdus, le reste est en
+    /// place. `freed` vaut 0 si seuls des éléments vides ont disparu.
+    #[error("l'élément n'a été supprimé qu'en partie")]
+    Partial { freed: ByteSize },
+    /// L'élément est resté entier.
     #[error("l'action a échoué")]
     Failed,
 }
@@ -35,6 +41,7 @@ impl ActionError {
             Self::TrashRefused => "platform.action_trash_refused",
             Self::TrashUnconfirmed => "platform.action_trash_unconfirmed",
             Self::LeftInQuarantine => "platform.action_left_in_quarantine",
+            Self::Partial { .. } => "platform.action_partial",
             Self::Failed => "platform.action_failed",
         }
     }
@@ -47,6 +54,7 @@ impl ActionError {
             Self::TrashRefused => "errors.platform.action_trash_refused",
             Self::TrashUnconfirmed => "errors.platform.action_trash_unconfirmed",
             Self::LeftInQuarantine => "errors.platform.action_left_in_quarantine",
+            Self::Partial { .. } => "errors.platform.action_partial",
             Self::Failed => "errors.platform.action_failed",
         }
     }
@@ -67,7 +75,7 @@ pub trait ItemDeleter: Send + Sync {
     /// Ne suit aucun lien.
     ///
     /// # Errors
-    /// [`ActionError::CrossVolume`] : rien n'a été supprimé. [`ActionError::Failed`] : un dossier peut avoir perdu
-    /// une partie de son contenu.
+    /// [`ActionError::Partial`] dès qu'une partie de l'élément a disparu. Toute autre erreur garantit que rien n'a
+    /// été supprimé.
     fn delete(&self, item: &PathAnchor) -> Result<(), ActionError>;
 }
