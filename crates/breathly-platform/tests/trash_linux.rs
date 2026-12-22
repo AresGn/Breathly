@@ -8,12 +8,19 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use breathly_platform::{ByteSize, SystemTrash, TrashProvider};
+use std::sync::Arc;
+
+use breathly_platform::{
+    ByteSize, CanonicalPath, ItemTrasher, PathAnchor, PlatformError, SystemItemTrasher,
+    SystemTrash, TrashProvider,
+};
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 const SANDBOX: &str = "BREATHLY_TRASH_SANDBOX";
 const FILES_CHILD: &str = "the_real_adapter_reports_the_size_of_a_redirected_trash";
+const RESTORE_CHILD: &str = "the_real_adapter_restores_without_overwriting";
+const QUARANTINE_CHILD: &str = "the_real_trash_takes_a_folder_from_the_quarantine";
 const FOLDER_CHILD: &str = "the_real_adapter_reports_the_size_of_a_trashed_folder";
 
 #[test]
@@ -75,9 +82,53 @@ fn the_real_adapter_reports_the_size_of_a_trashed_folder() -> TestResult {
 }
 
 #[test]
+fn the_real_adapter_restores_without_overwriting() -> TestResult {
+    let Some(work) = sandbox_work()? else {
+        return Ok(());
+    };
+    let note = work.join("note.txt");
+    fs::write(&note, "ancien")?;
+    let trash = SystemTrash;
+    let id = trash.send(&note)?;
+    fs::write(&note, "nouveau")?;
+    assert!(matches!(
+        trash.restore(std::slice::from_ref(&id)),
+        Err(PlatformError::RestoreCollision { .. })
+    ));
+    assert_eq!(fs::read_to_string(&note)?, "nouveau");
+    fs::remove_file(&note)?;
+    trash.restore(std::slice::from_ref(&id))?;
+    assert_eq!(fs::read_to_string(&note)?, "ancien");
+    assert!(trash.list()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn the_real_trash_takes_a_folder_from_the_quarantine() -> TestResult {
+    let Some(work) = sandbox_work()? else {
+        return Ok(());
+    };
+    let folder = work.join("cache/projet");
+    fs::create_dir_all(&folder)?;
+    fs::write(folder.join("a.bin"), vec![b'x'; 40])?;
+    let root = CanonicalPath::resolve(&work.join("cache"))?;
+    let anchor = PathAnchor::open(&root, &CanonicalPath::resolve(&folder)?)?;
+    let id = SystemItemTrasher::new(Arc::new(SystemTrash), &work.join("state")).trash(&anchor)?;
+    assert!(!folder.exists());
+    let listed = SystemTrash.list()?;
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, id);
+    assert_eq!(listed[0].size, Some(ByteSize::from_bytes(40)));
+    assert_eq!(listed[0].original_path.file_name(), folder.file_name());
+    Ok(())
+}
+
+#[test]
 fn the_redirected_trash_is_checked_in_a_child_process() -> TestResult {
     spawn_child(FILES_CHILD)?;
     spawn_child(FOLDER_CHILD)?;
+    spawn_child(RESTORE_CHILD)?;
+    spawn_child(QUARANTINE_CHILD)?;
     Ok(())
 }
 

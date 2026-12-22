@@ -31,3 +31,11 @@ Historique : **JSON Lines**, SQLite, un fichier JSON unique. Réglages : **TOML*
 ### 2026-12-07 — ticket #89
 
 Le vidage écrit `history.jsonl` dans le dossier d'état (`StandardPaths::state_dir`). Chaque ligne `pending` porte un champ `id` (hexadécimal aléatoire, propre à la ligne) en plus des champs de la décision, pour réécrire exactement cette ligne en `ok` ou `error` après l'action. Si l'écriture `pending` échoue, rien n'est purgé. Le chemin reste dans le fichier local et n'est pas renvoyé à l'interface. La rotation à 12 mois et la relecture au démarrage restent hors de ce ticket.
+
+### 2026-12-22 — ticket #81
+
+- Le nettoyage écrit dans le même fichier, au même format que le vidage : une ligne `pending` par élément, réécrite avec son résultat. `path` est le chemin d'origine, jamais celui de la quarantaine (ADR 0018). `trash_ref` reçoit la référence de corbeille avec le résultat `ok`.
+- `destination` et `size_bytes` valent `null` pour un élément refusé avant d'être mesuré ou qui n'a aucune destination.
+- `uncertain` : l'élément n'est plus à sa place et Breathly ne sait pas le restaurer (envoi non confirmé par la corbeille, ou élément resté dans la quarantaine).
+- Le **verrou de fichier** de la décision porte sur un fichier voisin, `history.jsonl.lock`, car l'historique est remplacé par renommage. Chaque écriture le prend : le nettoyage, le vidage et une seconde fenêtre ne s'écrasent pas.
+- Limites connues : le fichier est borné à 1 Mo et rien ne le raccourcit avant la rotation (ticket #78) ; au-delà, le nettoyage s'arrête sans rien supprimer. Un chemin qui n'est pas de l'Unicode valide est inscrit de façon approchée. Les lignes d'événement et la relecture restent au ticket #77.

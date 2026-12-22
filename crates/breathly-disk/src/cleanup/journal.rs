@@ -44,13 +44,15 @@ pub struct PendingEntry<'a> {
     pub destination: Option<Destination>,
 }
 
-/// Résultat d'une entrée (design 0001 §3 : `Trashed`, `Permanent`, `Skipped`, `Failed`).
+/// Résultat d'une entrée (design 0001 §3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntryOutcome {
     Trashed(TrashItemId),
     Permanent,
     Skipped,
     Failed,
+    /// L'élément n'est plus à sa place, et Breathly ne sait pas le restaurer.
+    Uncertain,
 }
 
 pub trait CleanupJournal {

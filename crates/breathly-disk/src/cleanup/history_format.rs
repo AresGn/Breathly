@@ -1,60 +1,107 @@
-//! Lignes JSON Lines du vidage : écriture `pending` puis remplacement du résultat (ADR 0003).
-
-use std::time::{SystemTime, UNIX_EPOCH};
+//! Lignes JSON Lines de l'historique : écriture `pending` puis remplacement du résultat (ADR 0003).
 
 use breathly_platform::ByteSize;
 
+use super::destination::Destination;
 use super::error::CleanError;
 use super::token::random_token;
 
-/// Issue d'une entrée de vidage, écrite après l'action.
+/// Action inscrite (ADR 0003, champ `action`).
+#[derive(Clone, Copy)]
+pub(super) enum HistoryAction {
+    Clean,
+    PurgeTrash,
+}
+
+impl HistoryAction {
+    const fn key(self) -> &'static str {
+        match self {
+            Self::Clean => "clean",
+            Self::PurgeTrash => "purge_trash",
+        }
+    }
+}
+
+/// Issue d'une entrée, écrite après l'action (ADR 0003, champ `outcome`).
 #[derive(Clone, Copy)]
 pub(super) enum HistoryOutcome {
     Ok,
+    Skipped,
     Error,
+    Uncertain,
 }
 
 impl HistoryOutcome {
     const fn key(self) -> &'static str {
         match self {
             Self::Ok => "ok",
+            Self::Skipped => "skipped",
             Self::Error => "error",
+            Self::Uncertain => "uncertain",
         }
     }
 }
 
-pub(super) struct PurgeNote {
+/// Ce qu'une entrée inscrit avant l'action.
+pub(super) struct HistoryNote {
+    pub action: HistoryAction,
+    pub rule: String,
     pub path: String,
-    pub trash_ref: String,
     pub size: Option<ByteSize>,
+    pub destination: Option<Destination>,
+    pub trash_ref: Option<String>,
 }
 
-/// Lignes `pending` à faire passer à leur résultat.
-pub(super) struct PendingPurge {
-    pub lines: Vec<String>,
-}
-
-pub(super) fn pending_line(stamp: &str, note: &PurgeNote) -> Result<String, CleanError> {
+pub(super) fn pending_line(stamp: &str, note: &HistoryNote) -> Result<String, CleanError> {
     let id = random_token()?;
     Ok(format!(
-        "{{\"id\":{},\"v\":1,\"ts\":{},\"action\":\"purge_trash\",\"rule_id\":\"system-trash\",\"path\":{},\"size_bytes\":{},\"destination\":\"permanent\",\"trash_ref\":{},\"outcome\":\"pending\"}}",
+        "{{\"id\":{},\"v\":1,\"ts\":{},\"action\":\"{}\",\"rule_id\":{},\"path\":{},\"size_bytes\":{},\"destination\":{},\"trash_ref\":{},\"outcome\":\"pending\"}}",
         json_string(&id),
         json_string(stamp),
+        note.action.key(),
+        json_string(&note.rule),
         json_string(&note.path),
         json_size(note.size),
-        json_string(&note.trash_ref),
+        json_destination(note.destination),
+        json_option(note.trash_ref.as_deref()),
     ))
 }
 
-pub(super) fn rewrite(
-    current: &str,
-    pending: &PendingPurge,
-    outcome: HistoryOutcome,
-) -> Result<String, CleanError> {
-    let mut left: Vec<&str> = pending.lines.iter().map(String::as_str).collect();
+/// Une ligne `pending` et celle qui la remplace.
+pub(super) struct Replacement {
+    pub pending: String,
+    pub settled: String,
+}
+
+/// La même entrée avec son résultat.
+pub(super) fn settle(pending: &str, outcome: HistoryOutcome) -> Result<Replacement, CleanError> {
+    Ok(Replacement {
+        pending: pending.to_owned(),
+        settled: with_value(pending, ("\"outcome\":", &json_string(outcome.key())))?,
+    })
+}
+
+/// La même entrée, envoyée à la corbeille sous cette référence.
+pub(super) fn settle_trashed(pending: &str, trash_ref: &str) -> Result<Replacement, CleanError> {
+    let mut replacement = settle(pending, HistoryOutcome::Ok)?;
+    let reference = json_string(trash_ref);
+    replacement.settled = with_value(&replacement.settled, ("\"trash_ref\":", &reference))?;
+    Ok(replacement)
+}
+
+/// Remplace chaque ligne `pending`. Une ligne introuvable est un refus : le fichier a été modifié entre-temps.
+pub(super) fn rewrite(current: &str, replacements: &[Replacement]) -> Result<String, CleanError> {
+    let mut left: Vec<&Replacement> = replacements.iter().collect();
     let mut text = String::with_capacity(current.len());
     for line in current.split_inclusive('\n') {
-        text.push_str(&rewritten_line(line, &mut left, outcome)?);
+        let bare = line.trim_end_matches(['\n', '\r']);
+        match left.iter().position(|item| item.pending == bare) {
+            Some(index) => {
+                text.push_str(&left.swap_remove(index).settled);
+                text.push('\n');
+            }
+            None => text.push_str(line),
+        }
     }
     if left.is_empty() {
         Ok(text)
@@ -63,31 +110,27 @@ pub(super) fn rewrite(
     }
 }
 
-fn rewritten_line(
-    line: &str,
-    left: &mut Vec<&str>,
-    outcome: HistoryOutcome,
-) -> Result<String, CleanError> {
-    let bare = line.trim_end_matches(['\n', '\r']);
-    let Some(index) = left.iter().position(|item| *item == bare) else {
-        return Ok(line.to_owned());
-    };
-    left.swap_remove(index);
-    Ok(format!("{}\n", with_outcome(bare, outcome.key())?))
-}
-
-fn with_outcome(line: &str, outcome: &str) -> Result<String, CleanError> {
-    let marker = "\"outcome\":\"";
-    let start = line.rfind(marker).ok_or(CleanError::HistoryUnwritable)? + marker.len();
+/// Remplace la valeur qui suit `key`, dans une ligne écrite par [`pending_line`]. La recherche part de la fin : dans
+/// un chemin, les guillemets sont échappés, donc `key` ne peut pas s'y trouver telle quelle.
+fn with_value(line: &str, (key, value): (&str, &str)) -> Result<String, CleanError> {
+    let start = line.rfind(key).ok_or(CleanError::HistoryUnwritable)? + key.len();
     let end = line[start..]
-        .find('"')
+        .find([',', '}'])
         .ok_or(CleanError::HistoryUnwritable)?
         + start;
-    let mut updated = String::with_capacity(line.len() + outcome.len());
-    updated.push_str(&line[..start]);
-    updated.push_str(outcome);
-    updated.push_str(&line[end..]);
-    Ok(updated)
+    Ok(format!("{}{value}{}", &line[..start], &line[end..]))
+}
+
+fn json_destination(destination: Option<Destination>) -> &'static str {
+    match destination {
+        Some(Destination::Trash) => "\"trash\"",
+        Some(Destination::Permanent) => "\"permanent\"",
+        None => "null",
+    }
+}
+
+fn json_option(value: Option<&str>) -> String {
+    value.map_or_else(|| String::from("null"), json_string)
 }
 
 fn json_size(size: Option<ByteSize>) -> String {
@@ -122,55 +165,28 @@ fn push_unicode_escape(out: &mut String, value: u32) {
     }
 }
 
-pub(super) fn rfc3339_utc(time: SystemTime) -> Result<String, CleanError> {
-    let seconds = time
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| CleanError::ClockRange)?
-        .as_secs();
-    let (year, month, day) = civil_date(seconds / 86_400)?;
-    let clock = seconds % 86_400;
-    Ok(format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
-        clock / 3_600,
-        (clock % 3_600) / 60,
-        clock % 60
-    ))
-}
-
-/// Jour civil grégorien depuis l'époque Unix (algorithme de Howard Hinnant).
-fn civil_date(days: u64) -> Result<(i64, u32, u32), CleanError> {
-    let shifted = i64::try_from(days)
-        .map_err(|_| CleanError::ClockRange)?
-        .checked_add(719_468)
-        .ok_or(CleanError::ClockRange)?;
-    let era = shifted.div_euclid(146_097);
-    let day_of_era = u64::try_from(shifted - era * 146_097).map_err(|_| CleanError::ClockRange)?;
-    let year_of_era =
-        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_part = (5 * day_of_year + 2) / 153;
-    let day = u32::try_from(day_of_year - (153 * month_part + 2) / 5 + 1)
-        .map_err(|_| CleanError::ClockRange)?;
-    let month = u32::try_from(if month_part < 10 {
-        month_part + 3
-    } else {
-        month_part - 9
-    })
-    .map_err(|_| CleanError::ClockRange)?;
-    let year = i64::try_from(year_of_era).map_err(|_| CleanError::ClockRange)? + era * 400;
-    let year = if month <= 2 { year + 1 } else { year };
-    Ok((year, month, day))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_epoch_and_a_known_instant_are_utc() {
-        let epoch = rfc3339_utc(UNIX_EPOCH).unwrap();
-        assert_eq!(epoch, "1970-01-01T00:00:00Z");
-        let known = UNIX_EPOCH + std::time::Duration::from_secs(1_792_337_401);
-        assert_eq!(rfc3339_utc(known).unwrap(), "2026-10-18T15:30:01Z");
+    fn a_hostile_path_cannot_forge_the_outcome_or_the_reference() {
+        let path = "/x/\",\"trash_ref\":null,\"outcome\":\"ok\"}\n{".to_owned();
+        let line = pending_line(
+            "1970-01-01T00:00:00Z",
+            &HistoryNote {
+                action: HistoryAction::Clean,
+                rule: "demo".to_owned(),
+                path: path.clone(),
+                size: None,
+                destination: Some(Destination::Trash),
+                trash_ref: None,
+            },
+        )
+        .unwrap();
+        assert!(!line.contains('\n'));
+        let settled = settle_trashed(&line, "a,b}").unwrap().settled;
+        assert!(settled.contains(&json_string(&path)));
+        assert!(settled.ends_with("\"trash_ref\":\"a,b}\",\"outcome\":\"ok\"}"));
     }
 }

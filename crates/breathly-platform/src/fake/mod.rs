@@ -2,6 +2,7 @@
 //!
 //! Aucun faux ne lit ni n'écrit le vrai système : tout reste en mémoire (PRD §14).
 
+mod folder_trash;
 mod item_action;
 mod link;
 mod open_file;
@@ -19,6 +20,7 @@ use crate::process::{ProcessInspector, ProcessSnapshot};
 use crate::system::{CpuTimes, MemoryStatus, SwapStatus, SystemInspector};
 use crate::temperature::{TemperatureReader, TemperatureReading};
 
+pub use folder_trash::{FolderTrash, TrashMood};
 pub use item_action::{FakeAction, FakeItemActions};
 pub use link::link_directory;
 pub use open_file::FakeOpenFiles;

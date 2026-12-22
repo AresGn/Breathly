@@ -15,6 +15,8 @@ mod process;
 mod random;
 mod safe_path;
 mod system;
+#[cfg(any(windows, target_os = "linux"))]
+mod system_item_trasher;
 mod system_paths;
 #[cfg(any(windows, target_os = "linux"))]
 mod system_trash;
@@ -26,7 +28,7 @@ mod units;
 #[cfg(any(test, feature = "fake"))]
 pub mod fake;
 
-pub use clock::Clock;
+pub use clock::{Clock, SystemClock};
 pub use disk::{DiskInspector, Volume, VolumeRole, VolumeSpace};
 pub use error::{Measure, PlatformError};
 pub use item_action::{ActionError, ItemDeleter, ItemTrasher};
@@ -40,6 +42,8 @@ pub use process::{
 pub use random::fill_random;
 pub use safe_path::{AnchorRefusal, CanonicalPath, MeasureError, PathAnchor};
 pub use system::{CpuTimes, MemoryStatus, SwapDevice, SwapKind, SwapStatus, SystemInspector};
+#[cfg(any(windows, target_os = "linux"))]
+pub use system_item_trasher::SystemItemTrasher;
 pub use system_paths::SystemStandardPaths;
 #[cfg(any(windows, target_os = "linux"))]
 pub use system_trash::SystemTrash;

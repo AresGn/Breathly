@@ -16,6 +16,12 @@ pub enum ActionError {
     /// La corbeille refuse : l'élément n'est jamais supprimé définitivement à la place (invariant 2).
     #[error("la corbeille a refusé l'élément")]
     TrashRefused,
+    /// La corbeille n'a pas confirmé l'envoi : l'élément n'est plus à sa place et sa référence est inconnue.
+    #[error("la corbeille n'a pas confirmé l'envoi")]
+    TrashUnconfirmed,
+    /// La corbeille a refusé l'élément et il n'a pas pu revenir à sa place : il est intact dans la quarantaine.
+    #[error("l'élément est resté dans la quarantaine")]
+    LeftInQuarantine,
     #[error("l'action a échoué")]
     Failed,
 }
@@ -27,6 +33,8 @@ impl ActionError {
         match self {
             Self::CrossVolume => "platform.action_cross_volume",
             Self::TrashRefused => "platform.action_trash_refused",
+            Self::TrashUnconfirmed => "platform.action_trash_unconfirmed",
+            Self::LeftInQuarantine => "platform.action_left_in_quarantine",
             Self::Failed => "platform.action_failed",
         }
     }
@@ -37,6 +45,8 @@ impl ActionError {
         match self {
             Self::CrossVolume => "errors.platform.action_cross_volume",
             Self::TrashRefused => "errors.platform.action_trash_refused",
+            Self::TrashUnconfirmed => "errors.platform.action_trash_unconfirmed",
+            Self::LeftInQuarantine => "errors.platform.action_left_in_quarantine",
             Self::Failed => "errors.platform.action_failed",
         }
     }
@@ -47,7 +57,8 @@ pub trait ItemTrasher: Send + Sync {
     /// Renvoie la référence qui permettra de le restaurer.
     ///
     /// # Errors
-    /// [`ActionError`] : l'élément reste à sa place.
+    /// [`ActionError`] : l'élément reste à sa place, sauf pour [`ActionError::TrashUnconfirmed`] et
+    /// [`ActionError::LeftInQuarantine`]. Il n'est jamais supprimé définitivement (invariant 2).
     fn trash(&self, item: &PathAnchor) -> Result<TrashItemId, ActionError>;
 }
 

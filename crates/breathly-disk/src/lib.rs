@@ -8,11 +8,11 @@ mod guardrails;
 mod scan;
 
 pub use cleanup::{
-    CONFIRMATION_TTL, CleanError, Cleanup, CleanupJournal, CleanupPorts, CleanupReport,
-    CleanupState, ConfirmationStore, ConfirmationToken, Destination, EntryOutcome, EntryRef,
-    Foreseen, Issued, ItemId, ItemReport, ItemState, ListedTrashItem, PendingEntry, PlannedItem,
-    PreviewPurge, PurgeHistory, PurgeItemId, PurgeOutcome, PurgePreview, PurgeRequest, PurgeStore,
-    PurgeToken, Reason, SelectedItem, SimulatedItem, Simulation, SimulationReport,
+    CONFIRMATION_TTL, CleanError, Cleanup, CleanupHistory, CleanupJournal, CleanupPorts,
+    CleanupReport, CleanupState, ConfirmationStore, ConfirmationToken, Destination, EntryOutcome,
+    EntryRef, Foreseen, Issued, ItemId, ItemReport, ItemState, ListedTrashItem, PendingEntry,
+    PlannedItem, PreviewPurge, PurgeHistory, PurgeItemId, PurgeOutcome, PurgePreview, PurgeRequest,
+    PurgeStore, PurgeToken, Reason, SelectedItem, SimulatedItem, Simulation, SimulationReport,
     SimulationRequest, foresee, preview_purge, purge_listed, simulate,
 };
 pub use guardrails::{Candidate, Guardrails, Refusal, VerifiedItem};
