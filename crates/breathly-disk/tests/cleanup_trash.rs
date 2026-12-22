@@ -55,6 +55,7 @@ impl Bench {
                 journal: &self.history(),
                 trasher: &SystemItemTrasher::new(self.trash.clone(), &self.state()),
                 deleter: &FakeItemActions::new(),
+                should_stop: &|| false,
             },
             &mut |_| {},
         );

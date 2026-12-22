@@ -42,6 +42,7 @@ impl Bench {
                 journal: &CleanupHistory::new(self.history(), clock),
                 trasher: &self.trash,
                 deleter: &SystemItemDeleter,
+                should_stop: &|| false,
             },
             &mut |_| {},
         );

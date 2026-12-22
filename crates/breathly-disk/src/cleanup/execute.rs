@@ -19,6 +19,8 @@ pub struct CleanupPorts<'a> {
     pub journal: &'a dyn CleanupJournal,
     pub trasher: &'a dyn ItemTrasher,
     pub deleter: &'a dyn ItemDeleter,
+    /// Demande d'arrêt de l'utilisateur, lue entre deux éléments : aucun élément n'est à moitié traité.
+    pub should_stop: &'a dyn Fn() -> bool,
 }
 
 /// Un nettoyage : le plan figé par la simulation et son résumé, à jour à tout moment.
@@ -41,9 +43,14 @@ impl Cleanup {
 
     /// Traite chaque élément du plan. `on_change` reçoit le résumé à chaque changement d'état d'un élément.
     ///
-    /// Si l'historique ne peut plus être écrit, plus rien n'est supprimé et l'état devient `Aborted`.
+    /// Si l'historique ne peut plus être écrit, plus rien n'est supprimé et l'état devient `Aborted`. Si l'arrêt est
+    /// demandé, l'élément en cours se termine et l'état devient `Stopped`, même si c'était le dernier.
     pub fn run(&mut self, ports: &CleanupPorts<'_>, on_change: &mut dyn FnMut(&CleanupReport)) {
         for (index, item) in self.plan.iter().enumerate() {
+            if (ports.should_stop)() {
+                self.report.stop();
+                return;
+            }
             self.report.set(index, ItemState::Acting);
             on_change(&self.report);
             let treated = treat(item, ports);
@@ -54,7 +61,11 @@ impl Cleanup {
                 return;
             }
         }
-        self.report.complete();
+        if (ports.should_stop)() {
+            self.report.stop();
+        } else {
+            self.report.complete();
+        }
     }
 }
 
