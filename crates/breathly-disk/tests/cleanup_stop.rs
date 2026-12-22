@@ -44,9 +44,9 @@ impl Bench {
         stop_after: Option<usize>,
     ) -> Result<CleanupReport, Box<dyn std::error::Error>> {
         let items: Vec<_> = self.items.iter().map(|item| ("safe", &**item)).collect();
-        let mut cleanup = Cleanup::new(plan(&self.fixture, &items)?);
+        let cleanup = Cleanup::new(plan(&self.fixture, &items)?);
         let started = Cell::new(0);
-        cleanup.run(
+        Ok(cleanup.run(
             &CleanupPorts {
                 guardrails: &Guardrails::new(&self.fixture.paths, &self.fixture.open_files),
                 journal,
@@ -64,8 +64,7 @@ impl Bench {
                         .count(),
                 );
             },
-        );
-        Ok(cleanup.report().clone())
+        ))
     }
 }
 
@@ -144,8 +143,7 @@ fn what_was_done_before_the_stop_can_still_be_restored() -> TestResult {
     let history = sandbox.join("state/history.jsonl");
     let is_first_over = Cell::new(false);
     let items = [("review", &*bench.items[0]), ("review", &*bench.items[1])];
-    let mut cleanup = Cleanup::new(plan(&bench.fixture, &items)?);
-    cleanup.run(
+    let report = Cleanup::new(plan(&bench.fixture, &items)?).run(
         &CleanupPorts {
             guardrails: &Guardrails::new(&bench.fixture.paths, &bench.fixture.open_files),
             journal: &CleanupHistory::new(history.clone(), clock),
@@ -155,7 +153,7 @@ fn what_was_done_before_the_stop_can_still_be_restored() -> TestResult {
         },
         &mut |_| is_first_over.set(true),
     );
-    assert_eq!(cleanup.report().state(), CleanupState::Stopped);
+    assert_eq!(report.state(), CleanupState::Stopped);
     assert_eq!(bench.left(), [false, true, true]);
     let id = trash.list()?.remove(0).id;
     assert_eq!(fs::read_to_string(trash.content(&id))?, "contenu");

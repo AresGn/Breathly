@@ -36,6 +36,7 @@ Le vidage écrit `history.jsonl` dans le dossier d'état (`StandardPaths::state_
 
 - Le nettoyage écrit dans le même fichier, au même format que le vidage : une ligne `pending` par élément, réécrite avec son résultat. `path` est le chemin d'origine, jamais celui de la quarantaine (ADR 0018). `trash_ref` reçoit la référence de corbeille avec le résultat `ok`.
 - `destination` et `size_bytes` valent `null` pour un élément refusé avant d'être mesuré ou qui n'a aucune destination.
+- `partial` (nouvelle valeur de `outcome`) : une suppression définitive interrompue par une erreur. `size_bytes` reçoit alors les octets réellement supprimés, à la place de la taille mesurée. `error` garantit que l'élément est resté entier.
 - `uncertain` : l'élément n'est plus à sa place et Breathly ne sait pas le restaurer (envoi non confirmé par la corbeille, ou élément resté dans la quarantaine).
 - Le **verrou de fichier** de la décision porte sur un fichier voisin, `history.jsonl.lock`, car l'historique est remplacé par renommage. Chaque écriture le prend : le nettoyage, le vidage et une seconde fenêtre ne s'écrasent pas.
 - Limites connues : le fichier est borné à 1 Mo et rien ne le raccourcit avant la rotation (ticket #78) ; au-delà, le nettoyage s'arrête sans rien supprimer. Un chemin qui n'est pas de l'Unicode valide est inscrit de façon approchée. Les lignes d'événement et la relecture restent au ticket #77.

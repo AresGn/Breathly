@@ -8,36 +8,50 @@ use std::os::fd::{AsRawFd, OwnedFd};
 use super::entry::{c_string, entry_names, is_folder, stat_at};
 use super::{Held, open_folder_at};
 use crate::item_action::ActionError;
-use crate::safe_path::MeasureError;
+use crate::safe_path::removed::Removed;
 
 impl Held {
+    /// L'élément n'est pas mesuré ici : l'appelant l'a fait, et le parcourir de nouveau laisserait le temps à un
+    /// logiciel d'ouvrir un fichier après le dernier contrôle.
+    ///
     /// # Errors
-    /// `CrossVolume` : un autre volume a été trouvé avant toute suppression. `Failed` : un dossier peut avoir perdu
-    /// une partie de son contenu.
+    /// `Partial` dès qu'une entrée a disparu. `CrossVolume` et `Failed` : rien n'a été supprimé.
     pub(crate) fn delete(&self) -> Result<(), ActionError> {
-        match self.byte_size() {
-            Ok(_) => {}
-            Err(MeasureError::CrossVolume) => return Err(ActionError::CrossVolume),
-            Err(MeasureError::Failed) => return Err(ActionError::Failed),
-        }
-        remove(&self.parent, &self.name, self.volume).map_err(|_| ActionError::Failed)
+        let mut removal = Removal {
+            volume: self.volume,
+            removed: Removed::default(),
+        };
+        removal
+            .remove(&self.parent, &self.name)
+            .map_err(|error| removal.removed.interrupted_by(&error))
     }
 }
 
-fn remove(parent: &OwnedFd, name: &OsStr, volume: u64) -> io::Result<()> {
-    let info = stat_at(parent, name)?;
-    // Un volume monté depuis la mesure arrête tout.
-    if info.st_dev != volume {
-        return Err(io::ErrorKind::CrossesDevices.into());
+struct Removal {
+    volume: u64,
+    removed: Removed,
+}
+
+impl Removal {
+    fn remove(&mut self, parent: &OwnedFd, name: &OsStr) -> io::Result<()> {
+        let info = stat_at(parent, name)?;
+        // Un volume monté depuis la mesure arrête tout.
+        if info.st_dev != self.volume {
+            return Err(io::ErrorKind::CrossesDevices.into());
+        }
+        if !is_folder(&info) {
+            unlink_at(parent, name, 0)?;
+            self.removed.count(u64::try_from(info.st_size).unwrap_or(0));
+            return Ok(());
+        }
+        let folder = open_folder_at(parent, name).map_err(io::Error::other)?;
+        for entry in entry_names(&folder)? {
+            self.remove(&folder, &entry)?;
+        }
+        unlink_at(parent, name, libc::AT_REMOVEDIR)?;
+        self.removed.count(0);
+        Ok(())
     }
-    if !is_folder(&info) {
-        return unlink_at(parent, name, 0);
-    }
-    let folder = open_folder_at(parent, name).map_err(io::Error::other)?;
-    for entry in entry_names(&folder)? {
-        remove(&folder, &entry, volume)?;
-    }
-    unlink_at(parent, name, libc::AT_REMOVEDIR)
 }
 
 #[allow(

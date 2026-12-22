@@ -21,7 +21,7 @@ pub enum CleanupState {
     Aborted,
 }
 
-/// Déroulement d'un élément : `Waiting`, puis `Acting`, puis l'un des trois autres.
+/// Déroulement d'un élément : `Waiting`, puis `Acting`, puis l'un des quatre autres.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ItemState {
     Waiting,
@@ -29,6 +29,11 @@ pub enum ItemState {
     Done {
         destination: Destination,
         size: ByteSize,
+    },
+    /// Suppression définitive interrompue : `freed` octets sont perdus, le reste est en place.
+    Partial {
+        freed: ByteSize,
+        reason: Reason,
     },
     Skipped(Reason),
     Failed(Reason),
@@ -72,7 +77,7 @@ impl CleanupReport {
         &self.items
     }
 
-    /// Nombre d'éléments traités : supprimés, ignorés ou en erreur.
+    /// Nombre d'éléments traités : supprimés, en partie ou non, ignorés ou en erreur.
     #[must_use]
     pub fn processed(&self) -> usize {
         self.items
@@ -93,7 +98,7 @@ impl CleanupReport {
         self.total(Destination::Trash)
     }
 
-    /// Octets réellement libérés maintenant (ADR 0005).
+    /// Octets réellement libérés maintenant (ADR 0005), y compris par une suppression interrompue.
     #[must_use]
     pub fn freed_now(&self) -> ByteSize {
         self.total(Destination::Permanent)
@@ -128,21 +133,30 @@ impl CleanupReport {
     fn total(&self, wanted: Destination) -> ByteSize {
         self.items
             .iter()
-            .filter_map(|item| match item.state {
-                ItemState::Done { destination, size } if destination == wanted => Some(size),
-                ItemState::Done { .. }
-                | ItemState::Waiting
-                | ItemState::Acting
-                | ItemState::Skipped(_)
-                | ItemState::Failed(_) => None,
-            })
+            .filter_map(|item| moved(item.state))
+            .filter(|(destination, _)| *destination == wanted)
+            .map(|(_, size)| size)
             .fold(ByteSize::from_bytes(0), ByteSize::saturating_add)
+    }
+}
+
+/// Les octets qu'un élément a perdus, et où ils sont allés.
+const fn moved(state: ItemState) -> Option<(Destination, ByteSize)> {
+    match state {
+        ItemState::Done { destination, size } => Some((destination, size)),
+        ItemState::Partial { freed, .. } => Some((Destination::Permanent, freed)),
+        ItemState::Waiting | ItemState::Acting | ItemState::Skipped(_) | ItemState::Failed(_) => {
+            None
+        }
     }
 }
 
 const fn is_settled(state: ItemState) -> bool {
     match state {
         ItemState::Waiting | ItemState::Acting => false,
-        ItemState::Done { .. } | ItemState::Skipped(_) | ItemState::Failed(_) => true,
+        ItemState::Done { .. }
+        | ItemState::Partial { .. }
+        | ItemState::Skipped(_)
+        | ItemState::Failed(_) => true,
     }
 }

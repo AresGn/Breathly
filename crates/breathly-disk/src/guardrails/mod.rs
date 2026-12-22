@@ -62,7 +62,16 @@ impl<'a> Guardrails<'a> {
         protected::check(&item, self.paths)?;
         self.ensure_not_open(&item)?;
         let anchor = PathAnchor::open(&root, &item)?;
-        Ok(VerifiedItem::new(rule, item.display_path(), anchor))
+        Ok(VerifiedItem::new(rule, item, anchor))
+    }
+
+    /// Refait le seul contrôle que l'ancre ne garantit pas : un logiciel peut ouvrir l'élément après [`Self::verify`],
+    /// pendant qu'il est mesuré. À appeler juste avant d'agir.
+    ///
+    /// # Errors
+    /// [`Refusal::InUse`] ou [`Refusal::OpenCheckUnavailable`].
+    pub fn recheck_open_files(&self, item: &VerifiedItem) -> Result<(), Refusal> {
+        self.ensure_not_open(item.path())
     }
 
     /// Interroge le système à chaque appel : un élément devenu ouvert entre l'analyse et l'action est refusé. Quand

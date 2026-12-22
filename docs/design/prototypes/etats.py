@@ -25,11 +25,11 @@ NETTOYAGE = ("Draft", {"Completed", "CompletedWithErrors", "Stopped", "Aborted"}
     "Stopping": {"item_done": "Stopped"},
     "Completed": {}, "CompletedWithErrors": {}, "Stopped": {}, "Aborted": {},
 })
-ENTREE = ("Pending", {"Permanent", "Failed", "Skipped", "Restored", "Purged", "Lost", "Uncertain"}, {
-    "Pending": {"ok_trash": "Trashed", "ok_permanent": "Permanent", "error": "Failed", "skip": "Skipped",
+ENTREE = ("Pending", {"Permanent", "Partial", "Failed", "Skipped", "Restored", "Purged", "Lost", "Uncertain"}, {
+    "Pending": {"ok_trash": "Trashed", "ok_permanent": "Permanent", "partial": "Partial", "error": "Failed", "skip": "Skipped",
                 "startup_found_in_trash": "Trashed", "startup_source_present": "Failed", "startup_unknown": "Uncertain"},
     "Trashed": {"restore": "Restored", "purge": "Purged", "check_absent": "Lost"},
-    "Permanent": {}, "Failed": {}, "Skipped": {}, "Restored": {}, "Purged": {}, "Lost": {}, "Uncertain": {},
+    "Permanent": {}, "Partial": {}, "Failed": {}, "Skipped": {}, "Restored": {}, "Purged": {}, "Lost": {}, "Uncertain": {},
 })
 
 
@@ -67,7 +67,7 @@ def check(name, machine, relaunchable=False):
 JOINT = {
     ("Waiting", None): {"write_pending": ("Waiting", "Pending"), "write_fail": ("Aborted", None), "skip": ("Skipped", "Skipped")},
     ("Waiting", "Pending"): {"act": ("Acting", "Pending")},
-    ("Acting", "Pending"): {"ok_trash": ("Done", "Trashed"), "ok_permanent": ("Done", "Permanent"), "error": ("Error", "Failed"), "crash": ("Crashed", "Pending")},
+    ("Acting", "Pending"): {"ok_trash": ("Done", "Trashed"), "ok_permanent": ("Done", "Permanent"), "partial": ("Partial", "Partial"), "error": ("Error", "Failed"), "crash": ("Crashed", "Pending")},
     ("Crashed", "Pending"): {"found_in_trash": ("Crashed", "Trashed"), "source_present": ("Crashed", "Failed"), "unknown": ("Crashed", "Uncertain")},
 }
 
@@ -76,7 +76,7 @@ def check_joint():
     seen, queue, bad = {("Waiting", None)}, deque([("Waiting", None)]), []
     while queue:
         state = queue.popleft()
-        if state[0] in {"Acting", "Done", "Error", "Crashed"} and state[1] is None:
+        if state[0] in {"Acting", "Done", "Partial", "Error", "Crashed"} and state[1] is None:
             bad.append(state)
         for nxt in JOINT.get(state, {}).values():
             if nxt not in seen:

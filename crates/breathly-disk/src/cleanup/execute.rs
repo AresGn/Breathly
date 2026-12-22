@@ -23,7 +23,18 @@ pub struct CleanupPorts<'a> {
     pub should_stop: &'a dyn Fn() -> bool,
 }
 
-/// Un nettoyage : le plan figé par la simulation et son résumé, à jour à tout moment.
+/// Un nettoyage prêt à partir : le plan figé par la simulation et son résumé.
+///
+/// Il ne sert qu'une fois (design 0001 §2) : [`Self::run`] le consomme.
+///
+/// ```compile_fail,E0382
+/// use breathly_disk::{Cleanup, CleanupPorts};
+///
+/// fn twice(cleanup: Cleanup, ports: &CleanupPorts<'_>) {
+///     let _first = cleanup.run(ports, &mut |_| {});
+///     let _second = cleanup.run(ports, &mut |_| {});
+/// }
+/// ```
 pub struct Cleanup {
     plan: Vec<PlannedItem>,
     report: CleanupReport,
@@ -36,20 +47,27 @@ impl Cleanup {
         Self { plan, report }
     }
 
+    /// Le résumé avant le départ : tous les éléments attendent.
     #[must_use]
     pub const fn report(&self) -> &CleanupReport {
         &self.report
     }
 
-    /// Traite chaque élément du plan. `on_change` reçoit le résumé à chaque changement d'état d'un élément.
+    /// Traite chaque élément du plan et renvoie le résumé final. `on_change` reçoit le résumé à chaque changement
+    /// d'état d'un élément.
     ///
     /// Si l'historique ne peut plus être écrit, plus rien n'est supprimé et l'état devient `Aborted`. Si l'arrêt est
     /// demandé, l'élément en cours se termine et l'état devient `Stopped`, même si c'était le dernier.
-    pub fn run(&mut self, ports: &CleanupPorts<'_>, on_change: &mut dyn FnMut(&CleanupReport)) {
+    #[must_use]
+    pub fn run(
+        mut self,
+        ports: &CleanupPorts<'_>,
+        on_change: &mut dyn FnMut(&CleanupReport),
+    ) -> CleanupReport {
         for (index, item) in self.plan.iter().enumerate() {
             if (ports.should_stop)() {
                 self.report.stop();
-                return;
+                return self.report;
             }
             self.report.set(index, ItemState::Acting);
             on_change(&self.report);
@@ -58,7 +76,7 @@ impl Cleanup {
             on_change(&self.report);
             if treated.journal.is_err() {
                 self.report.abort();
-                return;
+                return self.report;
             }
         }
         if (ports.should_stop)() {
@@ -66,6 +84,7 @@ impl Cleanup {
         } else {
             self.report.complete();
         }
+        self.report
     }
 }
 
@@ -113,12 +132,24 @@ fn pending<'a>(item: &'a PlannedItem, inspected: &'a Inspected) -> PendingEntry<
 
 fn settle(inspected: &Inspected, ports: &CleanupPorts<'_>) -> (ItemState, EntryOutcome) {
     match inspected {
-        Inspected::Ready(ready) => match act(ready, ports) {
-            Ok(outcome) => (done(ready), outcome),
-            Err(error) => refused(error),
-        },
+        Inspected::Ready(ready) => finish(ready, ports),
         Inspected::Skip(reason) => (ItemState::Skipped(*reason), EntryOutcome::Skipped),
         Inspected::Fail(reason) => (ItemState::Failed(*reason), EntryOutcome::Failed),
+    }
+}
+
+/// Mesurer l'élément a pu durer : un fichier ouvert entre-temps est revérifié juste avant l'action. L'écart qui reste
+/// est celui de l'action elle-même.
+fn finish(ready: &Ready, ports: &CleanupPorts<'_>) -> (ItemState, EntryOutcome) {
+    if let Err(refusal) = ports.guardrails.recheck_open_files(ready.item.verified()) {
+        return (
+            ItemState::Skipped(Reason::from(&refusal)),
+            EntryOutcome::Skipped,
+        );
+    }
+    match act(ready, ports) {
+        Ok(outcome) => (done(ready), outcome),
+        Err(error) => refused(error),
     }
 }
 
@@ -140,6 +171,10 @@ fn refused(error: ActionError) -> (ItemState, EntryOutcome) {
     let reason = Reason::from(error);
     match error {
         ActionError::CrossVolume => (ItemState::Skipped(reason), EntryOutcome::Skipped),
+        ActionError::Partial { freed } => (
+            ItemState::Partial { freed, reason },
+            EntryOutcome::Partial { freed },
+        ),
         ActionError::TrashRefused | ActionError::Failed => {
             (ItemState::Failed(reason), EntryOutcome::Failed)
         }

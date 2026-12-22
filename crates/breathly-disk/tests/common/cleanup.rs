@@ -6,9 +6,12 @@ use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
 
 use breathly_disk::{
-    CONFIRMATION_TTL, CleanError, CleanupJournal, ConfirmationStore, Destination, EntryOutcome,
-    EntryRef, Guardrails, PendingEntry, PlannedItem, SelectedItem, SimulationRequest, simulate,
+    CONFIRMATION_TTL, CleanError, Cleanup, CleanupJournal, CleanupPorts, CleanupReport,
+    ConfirmationStore, Destination, EntryOutcome, EntryRef, Guardrails, ItemState, PendingEntry,
+    PlannedItem, SelectedItem, SimulationRequest, simulate,
 };
+use breathly_platform::ByteSize;
+use breathly_platform::fake::FakeItemActions;
 
 use super::{Fixture, rule};
 
@@ -109,4 +112,60 @@ pub fn plan(
         now: SystemTime::UNIX_EPOCH,
     })?;
     Ok(store.consume(&simulation.confirmation, SystemTime::UNIX_EPOCH)?)
+}
+
+pub const SIZE: ByteSize = ByteSize::from_bytes(7);
+
+pub struct Bench {
+    pub fixture: Fixture,
+    pub journal: MemoryJournal,
+    pub actions: FakeItemActions,
+}
+
+impl Bench {
+    pub fn new() -> Result<Self, Box<dyn Error>> {
+        Ok(Self {
+            fixture: Fixture::new()?,
+            journal: MemoryJournal::new(),
+            actions: FakeItemActions::new(),
+        })
+    }
+
+    pub fn run(&self, plan: Vec<PlannedItem>) -> CleanupReport {
+        Cleanup::new(plan).run(&self.ports(&self.guardrails()), &mut |_| {})
+    }
+
+    pub fn guardrails(&self) -> Guardrails<'_> {
+        Guardrails::new(&self.fixture.paths, &self.fixture.open_files)
+    }
+
+    pub fn ports<'a>(&'a self, guardrails: &'a Guardrails<'a>) -> CleanupPorts<'a> {
+        CleanupPorts {
+            guardrails,
+            journal: &self.journal,
+            trasher: &self.actions,
+            deleter: &self.actions,
+            should_stop: &|| false,
+        }
+    }
+}
+
+pub fn states(report: &CleanupReport) -> Vec<ItemState> {
+    report.items().iter().map(|item| item.state).collect()
+}
+
+pub fn done(destination: Destination) -> ItemState {
+    ItemState::Done {
+        destination,
+        size: SIZE,
+    }
+}
+
+pub fn code(state: ItemState) -> Option<&'static str> {
+    match state {
+        ItemState::Partial { reason, .. }
+        | ItemState::Skipped(reason)
+        | ItemState::Failed(reason) => Some(reason.code),
+        ItemState::Waiting | ItemState::Acting | ItemState::Done { .. } => None,
+    }
 }
