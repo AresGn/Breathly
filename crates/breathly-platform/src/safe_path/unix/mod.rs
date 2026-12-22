@@ -1,15 +1,17 @@
 //! Ancrage sous Linux : `openat` avec `O_NOFOLLOW` à chaque niveau (ADR 0018).
 
 use std::ffi::{CString, OsStr, OsString};
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
+mod entry;
 mod measure;
 mod relocate;
+mod remove;
 
 use super::AnchorRefusal;
 use super::MeasureError;
@@ -21,6 +23,8 @@ const DIRECTORY_FLAGS: libc::c_int =
 pub(crate) struct Held {
     parent: OwnedFd,
     name: OsString,
+    /// Volume de la racine de la règle : aucune action ne le quitte (ADR 0018).
+    volume: u64,
 }
 
 impl Held {
@@ -37,7 +41,9 @@ pub(super) fn hold(root: &Path, below: &[&OsStr]) -> Result<Held, AnchorRefusal>
     let Some((last, folders)) = below.split_last() else {
         return Err(AnchorRefusal::PathChanged);
     };
-    let mut dir = open_root(root)?;
+    let root = open_root(root)?;
+    let volume = root.metadata().map_err(|error| refusal(&error))?.dev();
+    let mut dir = OwnedFd::from(root);
     for name in folders {
         dir = open_folder_at(&dir, name)?;
     }
@@ -45,15 +51,15 @@ pub(super) fn hold(root: &Path, below: &[&OsStr]) -> Result<Held, AnchorRefusal>
     Ok(Held {
         parent: dir,
         name: (*last).to_owned(),
+        volume,
     })
 }
 
-fn open_root(root: &Path) -> Result<OwnedFd, AnchorRefusal> {
+fn open_root(root: &Path) -> Result<File, AnchorRefusal> {
     OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY | libc::O_CLOEXEC)
         .open(root)
-        .map(OwnedFd::from)
         .map_err(|error| refusal(&error))
 }
 

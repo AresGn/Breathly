@@ -32,6 +32,10 @@ name = "fakes"
 required-features = ["fake"]
 
 [[test]]
+name = "item_deleter"
+required-features = ["fake"]
+
+[[test]]
 name = "item_trasher"
 required-features = ["fake"]
 

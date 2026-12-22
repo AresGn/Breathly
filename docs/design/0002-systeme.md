@@ -76,7 +76,7 @@ Décision du 2026-10-18 : diagnostic, analyse et nettoyage s'exécutent **dans l
 | `TemperatureReader` | température du processeur, « non disponible » sinon | absente ou valeur |
 | `SystemInspector` | mémoire totale et disponible, swap et ses périphériques (zram), temps cumulés du processeur (décision du 2026-10-18, ticket #30 ; ADR 0022) | valeurs fixes, suite de relevés du processeur |
 | `TrashProvider` | envoyer, lister, restaurer, purger (crate `trash`, ADR 0005) | corbeille en mémoire, ou dans un dossier temporaire (`FolderTrash`) |
-| `ItemTrasher`, `ItemDeleter` | envoyer à la corbeille ou supprimer définitivement un élément ancré (`PathAnchor`), jamais un chemin (ADR 0018, ticket #80) ; adapters réels : `SystemItemTrasher` (ticket #81), suppression définitive au ticket #82 | actions retenues en mémoire, échec choisi par élément |
+| `ItemTrasher`, `ItemDeleter` | envoyer à la corbeille ou supprimer définitivement un élément ancré (`PathAnchor`), jamais un chemin (ADR 0018, ticket #80) ; adapters réels : `SystemItemTrasher` (ticket #81) et `SystemItemDeleter` (ticket #82) | actions retenues en mémoire, échec choisi par élément |
 | `StandardPaths` | dossiers de configuration et d'état (ADR 0003), dossier personnel, dossier temporaire sûr (design 0004), dossiers protégés de l'utilisateur (`UserFolder`) ; crate `dirs` (ADR 0012) ; ticket #33 | dossiers rangés sous une racine choisie par le test |
 | `OpenFileInspector` | un élément (fichier ou dossier) est-il ouvert par un logiciel : « libre », « utilisé par ces logiciels » ou « vérification impossible » (ADR 0020 ; ticket #73) | fichiers ouverts choisis par le test, détection en panne |
 | `Clock` | l'heure, pour la rotation à 12 mois et les relevés | heure fixe |

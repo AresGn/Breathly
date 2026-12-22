@@ -7,6 +7,8 @@ use std::io;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
+mod remove;
+
 use super::AnchorRefusal;
 use super::MeasureError;
 
