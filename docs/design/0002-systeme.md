@@ -24,7 +24,7 @@ Ce document décide *où vit chaque règle* et *par où on l'appelle*. Il ne dé
 | `rules` | `breathly-rules` | règles de nettoyage et de réglage (TOML intégrées), validation | `load_cleanup_rules()`, `load_tuning_rules()` | V0.1 |
 | `diagnose` | `breathly-diagnose` | constats typés : disque, RAM, swap, CPU, chauffe, gros consommateurs, processus à examiner | `run_diagnostic(task)` | V0.1 |
 | `disk-scan` | `breathly-disk` | analyse du disque, classement par niveau de risque, gros fichiers, dossiers de projet, élément corbeille | `analyse_disk(task)`, `trash_element(trash)` | V0.1 |
-| `disk-clean` | `breathly-disk` | simulation, nettoyage, garde-fous, historique, annulation, vidage | `simulate(selection)`, `clean(selection, token)`, `restore(entry)`, `preview_purge(trash)`, `purge_listed(items, token)` | V0.1 |
+| `disk-clean` | `breathly-disk` | simulation, nettoyage, garde-fous, historique, annulation, vidage | `simulate(selection)`, `Cleanup::run(ports)`, `restore(entry)`, `preview_purge(trash)`, `purge_listed(items, token)` | V0.1 |
 | `daemon` | `breathly-daemon` | service Breathly, IPC (ADR 0007) | boucle de surveillance, serveur de socket | V0.2 |
 | `browser-guard` | `breathly-guard` | détection des navigateurs, RAM par navigateur | `watch_browsers()` | V0.2 |
 | `app-watch` | `breathly-watch` | logiciels gourmands inutilisés, alerte d'espace faible | `watch_software()` | V0.2 |
@@ -76,6 +76,7 @@ Décision du 2026-10-18 : diagnostic, analyse et nettoyage s'exécutent **dans l
 | `TemperatureReader` | température du processeur, « non disponible » sinon | absente ou valeur |
 | `SystemInspector` | mémoire totale et disponible, swap et ses périphériques (zram), temps cumulés du processeur (décision du 2026-10-18, ticket #30 ; ADR 0022) | valeurs fixes, suite de relevés du processeur |
 | `TrashProvider` | envoyer, lister, restaurer, purger (crate `trash`, ADR 0005) | corbeille en mémoire |
+| `ItemTrasher`, `ItemDeleter` | envoyer à la corbeille ou supprimer définitivement un élément ancré (`PathAnchor`), jamais un chemin (ADR 0018, ticket #80) ; adapters réels : tickets #81 et #82 | actions retenues en mémoire, échec choisi par élément |
 | `StandardPaths` | dossiers de configuration et d'état (ADR 0003), dossier personnel, dossier temporaire sûr (design 0004), dossiers protégés de l'utilisateur (`UserFolder`) ; crate `dirs` (ADR 0012) ; ticket #33 | dossiers rangés sous une racine choisie par le test |
 | `OpenFileInspector` | un élément (fichier ou dossier) est-il ouvert par un logiciel : « libre », « utilisé par ces logiciels » ou « vérification impossible » (ADR 0020 ; ticket #73) | fichiers ouverts choisis par le test, détection en panne |
 | `Clock` | l'heure, pour la rotation à 12 mois et les relevés | heure fixe |

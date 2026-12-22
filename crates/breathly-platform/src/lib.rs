@@ -7,6 +7,7 @@
 mod clock;
 mod disk;
 mod error;
+mod item_action;
 mod open_file;
 mod paths;
 mod private_fs;
@@ -28,6 +29,7 @@ pub mod fake;
 pub use clock::Clock;
 pub use disk::{DiskInspector, Volume, VolumeRole, VolumeSpace};
 pub use error::{Measure, PlatformError};
+pub use item_action::{ActionError, ItemDeleter, ItemTrasher};
 pub use open_file::{OpenFileInspector, OpenFileStatus, SystemOpenFiles};
 pub use paths::{StandardPath, StandardPaths, UserFolder};
 pub use private_fs::{append_private, write_private};

@@ -1,19 +1,27 @@
 //! Nettoyage : simulation et jeton de confirmation à usage unique (ticket #76), aperçu et vidage de la
-//! corbeille (ticket #89). L'exécuteur, les destinations et l'arrêt demandé arrivent avec leurs tickets.
+//! corbeille (ticket #89), exécuteur (ticket #80). Les destinations réelles et l'arrêt demandé arrivent avec leurs
+//! tickets.
 
 mod destination;
 mod error;
+mod execute;
 mod history_format;
+mod inspect;
+mod journal;
 mod plan;
 mod purge;
 mod purge_history;
 mod purge_store;
+mod reason;
+mod report;
 mod simulate;
 mod token;
 mod token_store;
 
 pub use destination::Destination;
 pub use error::CleanError;
+pub use execute::{Cleanup, CleanupPorts};
+pub use journal::{CleanupJournal, EntryOutcome, EntryRef, PendingEntry};
 pub use plan::{ItemId, PlannedItem, SelectedItem};
 pub use purge::{
     ListedTrashItem, PreviewPurge, PurgeOutcome, PurgePreview, PurgeRequest, preview_purge,
@@ -21,8 +29,9 @@ pub use purge::{
 };
 pub use purge_history::PurgeHistory;
 pub use purge_store::{PurgeItemId, PurgeStore, PurgeToken};
+pub use reason::Reason;
+pub use report::{CleanupReport, CleanupState, ItemReport, ItemState};
 pub use simulate::{
-    Foreseen, Reason, SimulatedItem, Simulation, SimulationReport, SimulationRequest, foresee,
-    simulate,
+    Foreseen, SimulatedItem, Simulation, SimulationReport, SimulationRequest, foresee, simulate,
 };
 pub use token::{CONFIRMATION_TTL, ConfirmationStore, ConfirmationToken, Issued};

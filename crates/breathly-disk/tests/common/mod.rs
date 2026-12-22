@@ -13,6 +13,7 @@ use breathly_platform::fake::{FakeOpenFiles, FixedStandardPaths};
 use breathly_rules::{Rule, parse_cleanup_rules};
 use tempfile::TempDir;
 
+pub mod cleanup;
 pub mod purge;
 
 pub type TestResult = Result<(), Box<dyn Error>>;
