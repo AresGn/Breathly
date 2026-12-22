@@ -145,6 +145,7 @@ impl Bench {
             journal: &self.journal,
             trasher: &self.actions,
             deleter: &self.actions,
+            should_stop: &|| false,
         }
     }
 }

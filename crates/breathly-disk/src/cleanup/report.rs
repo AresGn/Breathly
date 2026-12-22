@@ -8,13 +8,15 @@ use super::destination::Destination;
 use super::plan::{ItemId, PlannedItem};
 use super::reason::Reason;
 
-/// État de l'opération. `Completed`, `CompletedWithErrors` et `Aborted` sont terminaux.
+/// État de l'opération. Tous sont terminaux, sauf `Running`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CleanupState {
     Running,
     Completed,
     /// Tout est traité, avec au moins une erreur ou un élément ignoré.
     CompletedWithErrors,
+    /// L'utilisateur a demandé l'arrêt : l'élément en cours s'est terminé, les suivants n'ont pas été touchés.
+    Stopped,
     /// L'historique a cessé d'être inscriptible : plus rien n'est supprimé.
     Aborted,
 }
@@ -84,6 +86,12 @@ impl CleanupReport {
             .count()
     }
 
+    /// Nombre d'éléments que l'arrêt a laissés à leur place, sans les examiner.
+    #[must_use]
+    pub fn untouched(&self) -> usize {
+        self.items.len() - self.processed()
+    }
+
     /// Octets envoyés à la corbeille : ils ne sont pas encore libérés (ADR 0005).
     #[must_use]
     pub fn trashed(&self) -> ByteSize {
@@ -104,6 +112,10 @@ impl CleanupReport {
 
     pub(super) const fn abort(&mut self) {
         self.state = CleanupState::Aborted;
+    }
+
+    pub(super) const fn stop(&mut self) {
+        self.state = CleanupState::Stopped;
     }
 
     pub(super) fn complete(&mut self) {

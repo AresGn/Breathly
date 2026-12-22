@@ -45,6 +45,8 @@ Une erreur sur un seul chemin n'est pas `fatal` : l'analyse se termine en `Done`
 - **Fichiers ouverts** : ils sont contrôlés deux fois, avant la mesure de l'élément puis juste avant l'action, après l'écriture de l'entrée `pending`. L'écart qui reste est celui de l'action elle-même.
 - **`Partial`** : une suppression définitive de dossier s'est interrompue (droits, disque, volume monté). Une partie du contenu est perdue, le reste est en place. L'élément porte les octets supprimés : ils comptent dans l'espace libéré et vont dans l'historique. `Error` garantit que l'élément est resté entier. Un envoi à la corbeille n'est jamais `Partial`.
 
+**Précisions du ticket #83** : la demande d'arrêt est lue entre deux éléments. `Stopping` est la période entre cette demande et la fin de l'élément en cours : le cœur ne publie que `Stopped`. Une demande pendant le dernier élément donne aussi `Stopped`, avec 0 élément non fait. Si l'historique cesse d'être inscriptible pendant un arrêt demandé, l'état est `Aborted` : l'utilisateur doit savoir qu'un résultat n'a pas pu être inscrit. « Faits » compte tout élément traité (supprimé, même en partie, ignoré ou en erreur), « non faits » ceux qui n'ont pas été examinés.
+
 ## 3. Entrée de l'historique (cycle de vie d'un élément nettoyé)
 
 | De | Événement | Vers | Condition |

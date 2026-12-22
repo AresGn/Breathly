@@ -1,6 +1,6 @@
 //! Nettoyage : simulation et jeton de confirmation à usage unique (ticket #76), aperçu et vidage de la
 //! corbeille (ticket #89), exécuteur (ticket #80), son historique (ticket #81) et la suppression définitive des
-//! seuls caches 🟢 (ticket #82). L'arrêt demandé arrive avec son ticket.
+//! seuls caches 🟢 (ticket #82). L'utilisateur peut l'arrêter entre deux éléments (ticket #83).
 
 mod actionable;
 mod cleanup_history;
