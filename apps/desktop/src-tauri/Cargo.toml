@@ -27,6 +27,7 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 
 [dev-dependencies]
 breathly-platform = { path = "../../../crates/breathly-platform", features = ["fake"] }
+breathly-rules = { path = "../../../crates/breathly-rules" }
 # Module `tauri::test` pour TS-05 (appels IPC depuis l'origine locale).
 tauri = { version = "2", features = ["test"] }
 serde_json = "1.0.157"

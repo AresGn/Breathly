@@ -9,7 +9,6 @@ use super::model::StepKey;
 
 /// Mesure d'avancement envoyée par le cœur. `step` est une clé de traduction.
 #[derive(Clone, Copy)]
-#[allow(dead_code, reason = "utilisé par ProgressTx::step (#61, #86, #113)")]
 pub(crate) struct StepUpdate {
     pub done: u64,
     pub total: Option<u64>,
@@ -18,7 +17,6 @@ pub(crate) struct StepUpdate {
 
 pub(crate) struct ProgressTx {
     sender: Sender<ProgressEvent>,
-    #[allow(dead_code, reason = "utilisé par ProgressTx::step (#61, #86, #113)")]
     last_done: Option<u64>,
     closed_logged: bool,
 }
@@ -33,7 +31,6 @@ impl ProgressTx {
     }
 
     /// Publie une étape. Un `done` en baisse est ignoré : la progression reste croissante.
-    #[allow(dead_code, reason = "utilisé par les tâches longues (#61, #86, #113)")]
     pub(crate) fn step(&mut self, update: StepUpdate) {
         if self
             .last_done

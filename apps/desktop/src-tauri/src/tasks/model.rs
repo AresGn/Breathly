@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 
 /// Identifiant opaque d'une tâche. L'interface ne transmet que celui-ci (SEC3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, ts(export, export_to = "./"))]
 pub(crate) struct TaskId(u64);
 
 impl TaskId {
@@ -25,7 +26,7 @@ impl TaskId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[allow(
     dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
+    reason = "les analyses sont lancées par les commandes des tickets #61 et #113"
 )]
 pub(crate) enum TaskKind {
     Diagnostic,
@@ -74,10 +75,6 @@ pub(crate) enum TaskStatus {
 
 /// Issue d'un travail qui s'est terminé sans plantage.
 #[derive(Debug)]
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 pub(crate) enum TaskOutcome {
     Done,
     Cancelled,
@@ -102,7 +99,6 @@ impl CancellationToken {
     }
 
     #[must_use]
-    #[allow(dead_code, reason = "consulté par les tâches longues (#61, #86, #113)")]
     pub(crate) fn is_cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Acquire)
     }
@@ -110,13 +106,18 @@ impl CancellationToken {
 
 /// Clé de traduction d'une étape. Jamais un texte libre ni un chemin (SEC9, ADR 0015).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code, reason = "utilisé par ProgressTx::step (#61, #86, #113)")]
 pub(crate) struct StepKey(&'static str);
+
+/// Étape unique d'un nettoyage : un élément de plus est traité.
+pub(crate) const CLEANUP_STEP: StepKey = StepKey("progress.cleanup.items");
 
 impl StepKey {
     /// Accepte une clé du catalogue (`progress.disk.scan`). Refuse un chemin ou une phrase.
     #[must_use]
-    #[allow(dead_code, reason = "utilisé par les tâches longues (#61, #86, #113)")]
+    #[allow(
+        dead_code,
+        reason = "les étapes des analyses arrivent avec les tickets #61 et #113"
+    )]
     pub(crate) fn parse(key: &'static str) -> Option<Self> {
         if !is_translation_key(key) {
             return None;
@@ -125,13 +126,12 @@ impl StepKey {
     }
 
     #[must_use]
-    #[allow(dead_code, reason = "utilisé par ProgressTx::step (#61, #86, #113)")]
     pub(crate) const fn as_str(self) -> &'static str {
         self.0
     }
 }
 
-#[allow(dead_code, reason = "utilisé par StepKey::parse (#61, #86, #113)")]
+#[allow(dead_code, reason = "appelé par StepKey::parse (#61, #113)")]
 fn is_translation_key(key: &str) -> bool {
     let Some(first) = key.bytes().next() else {
         return false;

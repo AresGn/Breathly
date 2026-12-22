@@ -9,6 +9,13 @@
 #[macro_export]
 macro_rules! breathly_invoke_handler {
     () => {
-        ::tauri::generate_handler![cancel_task, preview_purge_trash, purge_trash,]
+        ::tauri::generate_handler![
+            cancel_task,
+            get_task_result,
+            preview_purge_trash,
+            purge_trash,
+            start_cleanup,
+            stop_cleanup,
+        ]
     };
 }

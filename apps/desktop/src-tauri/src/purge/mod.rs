@@ -17,7 +17,7 @@ use breathly_platform::{
 };
 use tauri::State;
 
-use crate::error::{AppError, ErrorCode};
+use crate::error::AppError;
 
 pub(crate) use dto::{PurgeListItem, PurgePreviewDto, PurgeResultDto};
 
@@ -109,8 +109,7 @@ pub(crate) fn preview_purge_trash(
         trash: state.trash.as_ref(),
         store: &state.store,
         now: SystemTime::now(),
-    })
-    .map_err(to_app)?;
+    })?;
     Ok(preview_dto(preview))
 }
 
@@ -129,9 +128,9 @@ pub(crate) fn purge_trash(
     items: Vec<String>,
     token: String,
 ) -> Result<PurgeResultDto, AppError> {
-    let token = PurgeToken::parse(&token).map_err(to_app)?;
+    let token = PurgeToken::parse(&token)?;
     let item_ids = parse_ids(&items)?;
-    let history = state.history().map_err(to_app)?;
+    let history = state.history()?;
     let outcome = purge_listed(&PurgeRequest {
         trash: state.trash.as_ref(),
         store: &state.store,
@@ -139,8 +138,7 @@ pub(crate) fn purge_trash(
         token: &token,
         item_ids: &item_ids,
         now: SystemTime::now(),
-    })
-    .map_err(to_app)?;
+    })?;
     if !outcome.history_settled {
         tracing::warn!(code = "history.outcome_unwritten");
     }
@@ -153,7 +151,7 @@ pub(crate) fn purge_trash(
 fn parse_ids(items: &[String]) -> Result<Vec<PurgeItemId>, AppError> {
     items
         .iter()
-        .map(|item| PurgeItemId::parse(item).map_err(to_app))
+        .map(|item| PurgeItemId::parse(item).map_err(AppError::from))
         .collect()
 }
 
@@ -172,24 +170,5 @@ fn preview_dto(preview: breathly_disk::PurgePreview) -> PurgePreviewDto {
                 size_bytes: item.size.map(breathly_platform::ByteSize::bytes),
             })
             .collect(),
-    }
-}
-
-fn to_app(error: CleanError) -> AppError {
-    AppError::from_code(code_of(error), std::collections::BTreeMap::new())
-}
-
-fn code_of(error: CleanError) -> ErrorCode {
-    match error {
-        CleanError::TokenInvalid => ErrorCode::CleanTokenInvalid,
-        CleanError::TokenExpired => ErrorCode::CleanTokenExpired,
-        CleanError::TokenUsed => ErrorCode::CleanTokenUsed,
-        CleanError::EmptySelection => ErrorCode::CleanEmptySelection,
-        CleanError::EntropyUnavailable => ErrorCode::CleanEntropyUnavailable,
-        CleanError::ClockRange => ErrorCode::CleanClockRange,
-        CleanError::PurgeMismatch => ErrorCode::CleanPurgeMismatch,
-        CleanError::TrashUnavailable => ErrorCode::CleanTrashUnavailable,
-        CleanError::TrashItemMissing => ErrorCode::CleanTrashItemMissing,
-        CleanError::HistoryUnwritable => ErrorCode::CleanHistoryUnwritable,
     }
 }

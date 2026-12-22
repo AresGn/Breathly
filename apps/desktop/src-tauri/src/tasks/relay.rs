@@ -9,10 +9,6 @@ use super::failure::ended_without_terminal;
 use super::model::TaskKind;
 use super::sink::{ProgressSink, SinkClosed};
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 pub(super) struct RelayConfig {
     pub kind: TaskKind,
     pub receiver: Receiver<ProgressEvent>,
@@ -20,19 +16,11 @@ pub(super) struct RelayConfig {
     pub interval: Duration,
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 pub(super) fn run(config: RelayConfig) {
     let mut relay = Relay::new(config);
     while relay.pump() {}
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 struct Relay {
     kind: TaskKind,
     receiver: Receiver<ProgressEvent>,
@@ -42,10 +30,6 @@ struct Relay {
     failure_logged: bool,
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 impl Relay {
     fn new(config: RelayConfig) -> Self {
         Self {
@@ -113,20 +97,12 @@ impl Relay {
     }
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 enum Incoming {
     Event(ProgressEvent),
     Timeout,
     Closed,
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 fn pull(receiver: &Receiver<ProgressEvent>, wait: Option<Duration>) -> Incoming {
     match wait {
         None => read_blocking(receiver),
@@ -134,10 +110,6 @@ fn pull(receiver: &Receiver<ProgressEvent>, wait: Option<Duration>) -> Incoming 
     }
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 fn read_blocking(receiver: &Receiver<ProgressEvent>) -> Incoming {
     match receiver.recv() {
         Ok(event) => Incoming::Event(event),
@@ -145,10 +117,6 @@ fn read_blocking(receiver: &Receiver<ProgressEvent>) -> Incoming {
     }
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 fn read_timeout(receiver: &Receiver<ProgressEvent>, delay: Duration) -> Incoming {
     match receiver.recv_timeout(delay) {
         Ok(event) => Incoming::Event(event),

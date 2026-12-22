@@ -160,6 +160,7 @@ version = "0.0.0"
 dependencies = [
  "breathly-disk",
  "breathly-platform",
+ "breathly-rules",
  "serde",
  "serde_json",
  "tauri",
