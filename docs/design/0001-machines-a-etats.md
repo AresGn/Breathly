@@ -40,6 +40,8 @@ Une erreur sur un seul chemin n'est pas `fatal` : l'analyse se termine en `Done`
 
 **Chaque élément** traité pendant `Running` a son propre déroulement : `Waiting` → `Acting` → `Done` | `Error` | `Skipped`. Il est `Skipped` si les garde-fous sont revérifiés au dernier moment et refusent (fichier devenu ouvert, emplacement exclu, lien symbolique vers un emplacement interdit, S5).
 
+**Précisions du ticket #80** : un élément d'un autre volume est aussi `Skipped` (ADR 0018). Un élément `Skipped` a lui aussi son entrée d'historique, ouverte avant toute chose. Si l'entrée `pending` d'un élément ne peut pas être écrite, l'élément est en `Error`, rien n'est touché et l'opération passe à `Aborted`. Si c'est son **résultat** qui ne peut pas être écrit, l'élément garde son état réel, son entrée reste `Pending` (vérifiée au démarrage suivant, §3) et l'opération passe aussi à `Aborted`. Le résumé calcule ses chiffres à partir de l'état des éléments.
+
 ## 3. Entrée de l'historique (cycle de vie d'un élément nettoyé)
 
 | De | Événement | Vers | Condition |

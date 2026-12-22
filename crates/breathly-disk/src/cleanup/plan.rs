@@ -36,19 +36,12 @@ impl fmt::Debug for ItemId {
 /// Un élément du plan, avec l'identifiant que la simulation lui a donné.
 pub struct PlannedItem {
     id: ItemId,
-    rule: Rule,
-    roots: Vec<PathBuf>,
-    path: PathBuf,
+    item: SelectedItem,
 }
 
 impl PlannedItem {
-    pub(super) fn new(id: ItemId, item: SelectedItem) -> Self {
-        Self {
-            id,
-            rule: item.rule,
-            roots: item.roots,
-            path: item.path,
-        }
+    pub(super) const fn new(id: ItemId, item: SelectedItem) -> Self {
+        Self { id, item }
     }
 
     #[must_use]
@@ -58,17 +51,21 @@ impl PlannedItem {
 
     #[must_use]
     pub const fn rule(&self) -> &Rule {
-        &self.rule
+        &self.item.rule
     }
 
     #[must_use]
     pub fn roots(&self) -> &[PathBuf] {
-        &self.roots
+        &self.item.roots
     }
 
     #[must_use]
     pub fn path(&self) -> &Path {
-        &self.path
+        &self.item.path
+    }
+
+    pub(super) const fn selected(&self) -> &SelectedItem {
+        &self.item
     }
 }
 

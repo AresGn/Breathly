@@ -3,21 +3,17 @@
 //! Chaque élément passe par les mêmes garde-fous et la même règle de destination que le nettoyage ; seule l'action
 //! manque. La simulation délivre le jeton à usage unique que `start_cleanup` exigera (SEC3).
 
-use breathly_platform::{ByteSize, MeasureError};
 use std::time::SystemTime;
+
+use breathly_platform::ByteSize;
 
 use super::destination::Destination;
 use super::error::CleanError;
+use super::inspect::{Inspected, inspect};
 use super::plan::{ItemId, SelectedItem};
+use super::reason::Reason;
 use super::token::{ConfirmationStore, ConfirmationToken};
-use crate::{Candidate, Guardrails, Refusal};
-
-/// Pourquoi un élément n'est pas traité : un code stable et une clé de traduction, sans chemin.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Reason {
-    pub code: &'static str,
-    pub translation_key: &'static str,
-}
+use crate::Guardrails;
 
 /// Ce que le nettoyage ferait d'un élément.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,26 +79,16 @@ pub fn simulate(request: SimulationRequest<'_>) -> Result<Simulation, CleanError
     })
 }
 
-/// Ce que le nettoyage fera de `item` : la seule lecture que simulation et exécuteur partagent.
+/// Ce que le nettoyage ferait de `item`, sans rien modifier.
 #[must_use]
 pub fn foresee(guardrails: &Guardrails<'_>, item: &SelectedItem) -> Foreseen {
-    let verified = match guardrails.verify(&Candidate {
-        rule: &item.rule,
-        roots: &item.roots,
-        path: &item.path,
-    }) {
-        Ok(verified) => verified,
-        Err(refusal) => return Foreseen::Skip(reason_of_refusal(&refusal)),
-    };
-    let Some(destination) = Destination::of(verified.risk()) else {
-        return Foreseen::Skip(reason_of_refusal(&Refusal::NotSelectable));
-    };
-    match verified.anchor().byte_size() {
-        Ok(size) => Foreseen::Act { destination, size },
-        Err(MeasureError::CrossVolume) => {
-            Foreseen::Skip(reason_of_measure(MeasureError::CrossVolume))
-        }
-        Err(error) => Foreseen::Fail(reason_of_measure(error)),
+    match inspect(guardrails, item) {
+        Inspected::Ready(ready) => Foreseen::Act {
+            destination: ready.destination,
+            size: ready.size,
+        },
+        Inspected::Skip(reason) => Foreseen::Skip(reason),
+        Inspected::Fail(reason) => Foreseen::Fail(reason),
     }
 }
 
@@ -122,18 +108,4 @@ fn report_of(ids: Vec<ItemId>, foreseen: Vec<Foreseen>) -> SimulationReport {
         report.items.push(SimulatedItem { id, foreseen });
     }
     report
-}
-
-fn reason_of_refusal(refusal: &Refusal) -> Reason {
-    Reason {
-        code: refusal.code(),
-        translation_key: refusal.translation_key(),
-    }
-}
-
-fn reason_of_measure(error: MeasureError) -> Reason {
-    Reason {
-        code: error.code(),
-        translation_key: error.translation_key(),
-    }
 }
