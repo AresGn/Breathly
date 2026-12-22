@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use breathly_platform::PathAnchor;
+use breathly_platform::{CanonicalPath, PathAnchor};
 use breathly_rules::{RiskLevel, Rule, RuleId};
 
 /// Un élément dont les garde-fous ont été revérifiés au moment d'agir (SEC2, ADR 0018).
@@ -14,16 +14,18 @@ use breathly_rules::{RiskLevel, Rule, RuleId};
 pub struct VerifiedItem {
     rule: RuleId,
     risk: RiskLevel,
+    path: CanonicalPath,
     origin: PathBuf,
     anchor: PathAnchor,
 }
 
 impl VerifiedItem {
-    pub(super) fn new(rule: &Rule, origin: PathBuf, anchor: PathAnchor) -> Self {
+    pub(super) fn new(rule: &Rule, path: CanonicalPath, anchor: PathAnchor) -> Self {
         Self {
             rule: rule.id().clone(),
             risk: rule.risk(),
-            origin,
+            origin: path.display_path(),
+            path,
             anchor,
         }
     }
@@ -43,6 +45,11 @@ impl VerifiedItem {
     #[must_use]
     pub fn origin(&self) -> &Path {
         &self.origin
+    }
+
+    /// Pour interroger de nouveau le système sur cet élément, jamais pour agir.
+    pub(super) const fn path(&self) -> &CanonicalPath {
+        &self.path
     }
 
     /// Nom de l'élément ancré.

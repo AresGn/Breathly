@@ -8,7 +8,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use breathly_platform::fake::link_directory;
-use breathly_platform::{CanonicalPath, ItemDeleter, PathAnchor, SystemItemDeleter};
+use breathly_platform::{
+    ActionError, ByteSize, CanonicalPath, ItemDeleter, PathAnchor, SystemItemDeleter,
+};
 use tempfile::TempDir;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
@@ -73,6 +75,55 @@ fn a_link_inside_a_folder_is_removed_and_never_followed() -> TestResult {
     SystemItemDeleter.delete(&bench.anchor(&bench.path("cache/inner"))?)?;
     assert!(!bench.path("cache/inner").exists());
     bench.assert_protected()
+}
+
+/// `deep/b.bin` disparaît, puis `inner` refuse de perdre `deep`. L'administrateur passe outre les permissions : la
+/// CI ne tourne pas sous ce compte.
+#[cfg(unix)]
+#[test]
+fn a_deletion_cut_by_an_error_says_what_is_lost() -> TestResult {
+    use std::os::unix::fs::PermissionsExt;
+
+    let bench = Bench::new()?;
+    let (inner, deep) = (bench.path("cache/inner"), bench.path("cache/inner/deep"));
+    fs::remove_file(inner.join("a.bin"))?;
+    let anchor = bench.anchor(&inner)?;
+    fs::set_permissions(&inner, fs::Permissions::from_mode(0o500))?;
+    let is_enforced = fs::write(inner.join("probe"), "").is_err();
+    let first = SystemItemDeleter.delete(&anchor);
+    let second = SystemItemDeleter.delete(&anchor);
+    if !is_enforced {
+        return Ok(first?);
+    }
+    fs::set_permissions(&inner, fs::Permissions::from_mode(0o700))?;
+    let freed = ByteSize::from_bytes(1);
+    assert_eq!(first, Err(ActionError::Partial { freed }));
+    assert_eq!(second, Err(ActionError::Failed), "plus rien n'est perdu");
+    assert!(deep.exists() && !deep.join("b.bin").exists());
+    Ok(())
+}
+
+/// `inner/a.bin` disparaît, puis un autre programme tient `inner/z.bin` sans partage de suppression.
+#[cfg(windows)]
+#[test]
+fn a_deletion_cut_by_an_open_file_says_what_is_lost() -> TestResult {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let bench = Bench::new()?;
+    let inner = bench.path("cache/inner");
+    let held = inner.join("z.bin");
+    fs::write(&held, "tenu")?;
+    let anchor = bench.anchor(&inner)?;
+    let program = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&held)?;
+    let freed = ByteSize::from_bytes(2);
+    let outcome = SystemItemDeleter.delete(&anchor);
+    drop(program);
+    assert_eq!(outcome, Err(ActionError::Partial { freed }));
+    assert!(held.exists() && !inner.join("a.bin").exists());
+    Ok(())
 }
 
 /// Remplace `cache/inner` par un lien vers le dossier protégé, où se trouve un fichier du même nom. Sous Windows,

@@ -3,71 +3,13 @@
 
 use std::fs;
 
-use breathly_disk::{
-    Cleanup, CleanupPorts, CleanupReport, CleanupState, Destination, EntryOutcome, Guardrails,
-    ItemState, PlannedItem,
-};
-use breathly_platform::fake::{FakeAction, FakeItemActions};
+use breathly_disk::{Cleanup, CleanupPorts, CleanupState, Destination, EntryOutcome, ItemState};
+use breathly_platform::fake::FakeAction;
 use breathly_platform::{ActionError, ByteSize, ItemDeleter, ItemTrasher, PathAnchor, TrashItemId};
 
 mod common;
-use common::cleanup::{MemoryJournal, plan};
-use common::{Fixture, TestResult};
-
-const SIZE: ByteSize = ByteSize::from_bytes(7);
-
-struct Bench {
-    fixture: Fixture,
-    journal: MemoryJournal,
-    actions: FakeItemActions,
-}
-
-impl Bench {
-    fn new() -> Result<Self, Box<dyn std::error::Error>> {
-        Ok(Self {
-            fixture: Fixture::new()?,
-            journal: MemoryJournal::new(),
-            actions: FakeItemActions::new(),
-        })
-    }
-
-    fn run(&self, plan: Vec<PlannedItem>) -> CleanupReport {
-        let mut cleanup = Cleanup::new(plan);
-        cleanup.run(&self.ports(&self.guardrails()), &mut |_| {});
-        cleanup.report().clone()
-    }
-
-    fn guardrails(&self) -> Guardrails<'_> {
-        Guardrails::new(&self.fixture.paths, &self.fixture.open_files)
-    }
-
-    fn ports<'a>(&'a self, guardrails: &'a Guardrails<'a>) -> CleanupPorts<'a> {
-        CleanupPorts {
-            guardrails,
-            journal: &self.journal,
-            trasher: &self.actions,
-            deleter: &self.actions,
-        }
-    }
-}
-
-fn states(report: &CleanupReport) -> Vec<ItemState> {
-    report.items().iter().map(|item| item.state).collect()
-}
-
-fn done(destination: Destination) -> ItemState {
-    ItemState::Done {
-        destination,
-        size: SIZE,
-    }
-}
-
-fn code(state: ItemState) -> Option<&'static str> {
-    match state {
-        ItemState::Skipped(reason) | ItemState::Failed(reason) => Some(reason.code),
-        ItemState::Waiting | ItemState::Acting | ItemState::Done { .. } => None,
-    }
-}
+use common::TestResult;
+use common::cleanup::{Bench, MemoryJournal, SIZE, code, done, plan, states};
 
 #[test]
 fn each_item_goes_to_the_destination_of_its_risk() -> TestResult {
@@ -235,11 +177,11 @@ fn every_action_finds_its_own_pending_entry() -> TestResult {
     let cache = bench.fixture.file(".cache/demo/cache.bin")?;
     let review = bench.fixture.file(".cache/demo/review.bin")?;
     let coupled = NeedsPending(&bench.journal);
-    let mut cleanup = Cleanup::new(plan(
+    let cleanup = Cleanup::new(plan(
         &bench.fixture,
         &[("safe", &cache), ("review", &review)],
     )?);
-    cleanup.run(
+    let report = cleanup.run(
         &CleanupPorts {
             trasher: &coupled,
             deleter: &coupled,
@@ -247,7 +189,7 @@ fn every_action_finds_its_own_pending_entry() -> TestResult {
         },
         &mut |_| {},
     );
-    assert_eq!(cleanup.report().state(), CleanupState::Completed);
+    assert_eq!(report.state(), CleanupState::Completed);
     Ok(())
 }
 
@@ -271,12 +213,13 @@ fn no_item_is_acted_on_without_a_pending_entry() -> TestResult {
 fn every_state_change_is_reported_in_order() -> TestResult {
     let bench = Bench::new()?;
     let cache = bench.fixture.file(".cache/demo/cache.bin")?;
-    let mut cleanup = Cleanup::new(plan(&bench.fixture, &[("safe", &cache)])?);
+    let cleanup = Cleanup::new(plan(&bench.fixture, &[("safe", &cache)])?);
     assert_eq!(states(cleanup.report()), [ItemState::Waiting]);
     let mut seen = Vec::new();
-    cleanup.run(&bench.ports(&bench.guardrails()), &mut |report| {
+    let last = cleanup.run(&bench.ports(&bench.guardrails()), &mut |report| {
         seen.extend(states(report));
     });
     assert_eq!(seen, [ItemState::Acting, done(Destination::Permanent)]);
+    assert_eq!(states(&last), [done(Destination::Permanent)]);
     Ok(())
 }

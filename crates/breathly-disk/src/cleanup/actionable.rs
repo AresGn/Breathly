@@ -80,7 +80,7 @@ impl Actionable {
         self.verified().anchor().byte_size()
     }
 
-    const fn verified(&self) -> &VerifiedItem {
+    pub(super) const fn verified(&self) -> &VerifiedItem {
         match self {
             Self::Cache(CacheItem(item)) | Self::Review(ReviewItem(item)) => item,
         }

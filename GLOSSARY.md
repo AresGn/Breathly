@@ -173,7 +173,7 @@ Journal local de chaque action : date, élément, taille, destination, et annula
 _À éviter_: logs, journal d'audit
 
 **Annulation**:
-Restauration depuis la corbeille d'un élément nettoyé. États affichés d'une entrée de l'historique : **annulable**, **annulé**, **plus annulable** (suppression définitive, vidée, perdue, échec, ignorée) et **incertain** (arrêt brutal pendant l'action).
+Restauration depuis la corbeille d'un élément nettoyé. États affichés d'une entrée de l'historique : **annulable**, **annulé**, **plus annulable** (suppression définitive, même partielle, vidée, perdue, échec, ignorée) et **incertain** (arrêt brutal pendant l'action).
 _À éviter_: « non annulable » dans les écrans (on dit « plus annulable »)
 
 ### Alertes et droits
