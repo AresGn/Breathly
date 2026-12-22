@@ -1,4 +1,4 @@
-//! Adapter réel de [`crate::TrashProvider`] (crate `trash` 5.2.9, ADR 0005).
+//! Adapter réel de [`crate::TrashProvider`] (crate `trash` 5.4.2, ADR 0005).
 //!
 //! Linux : corbeille Freedesktop. Windows : corbeille du système. Les erreurs de la crate portent
 //! des chemins : elles ne sont ni affichées ni journalisées (SEC9).
