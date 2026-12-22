@@ -1,7 +1,8 @@
 //! Nettoyage : simulation et jeton de confirmation à usage unique (ticket #76), aperçu et vidage de la
-//! corbeille (ticket #89), exécuteur (ticket #80) et son historique (ticket #81). La suppression définitive et
-//! l'arrêt demandé arrivent avec leurs tickets.
+//! corbeille (ticket #89), exécuteur (ticket #80), son historique (ticket #81) et la suppression définitive des
+//! seuls caches 🟢 (ticket #82). L'arrêt demandé arrive avec son ticket.
 
+mod actionable;
 mod cleanup_history;
 mod destination;
 mod error;
@@ -21,6 +22,7 @@ mod simulate;
 mod token;
 mod token_store;
 
+pub use actionable::{CacheItem, ReviewItem};
 pub use cleanup_history::CleanupHistory;
 pub use destination::Destination;
 pub use error::CleanError;

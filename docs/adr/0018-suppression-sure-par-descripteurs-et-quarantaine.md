@@ -86,3 +86,11 @@ Essai fait sur Windows 11 (poste client, sans droits administrateur), détail et
 - **Refus de la corbeille.** L'élément revient à sa place par les mêmes descripteurs, avec `RENAME_NOREPLACE` : un fichier recréé entre-temps n'est jamais écrasé. Dans ce cas, l'élément reste intact dans la quarantaine et l'historique le dit `uncertain`.
 - **Dossiers 🟡 par la quarantaine** (non vérifié jusqu'ici) : essayé avec la vraie bibliothèque `trash`, corbeille redirigée ; le dossier et son contenu arrivent entiers. Autre volume : essayé, `EXDEV`, l'élément reste en place.
 - **Windows.** Un test de CI vérifie que le dossier parent ne peut pas être déplacé pendant l'envoi, avec une fausse corbeille. **Non vérifié** : l'envoi à la vraie corbeille de Windows par cet adapter, et la boîte « Recycle Bin Access Denied » avec un fichier ouvert par un autre programme.
+
+## Note du 2026-12-22 : suppression définitive écrite (ticket #82)
+
+`SystemItemDeleter` (`breathly-platform`) applique la décision, derrière le trait `ItemDeleter`. Dans `breathly-disk`, un cache 🟢 (`CacheItem`) et un élément 🟡 (`ReviewItem`) sont deux types : seul le premier se supprime définitivement, le compilateur refuse le second.
+
+- **Linux.** L'élément est d'abord parcouru en entier : un autre volume est refusé avant toute suppression. Le volume est revérifié à chaque entrée, avec celui de la racine de la règle.
+- **Windows.** Chaque sous-dossier est verrouillé pendant qu'il est vidé, puis relâché et retiré par `remove_dir`. Un dossier remplacé par une jonction à cet instant ne perd que la jonction.
+- **Limites.** Une erreur au milieu d'un dossier laisse une suppression partielle : l'élément est « en erreur » et sa taille n'est pas comptée. Un changement de volume n'est pas détecté sous Windows. L'état « partiel » de l'ADR 0020 (fichiers ouverts conservés, reste supprimé) n'est pas écrit : un dossier qui contient un fichier ouvert reste refusé en entier.

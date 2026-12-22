@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -38,15 +39,21 @@ impl VerifiedItem {
     }
 
     /// Chemin d'origine, **pour l'historique et l'affichage seulement** (ADR 0018) : une action ne s'appuie jamais
-    /// dessus, mais sur [`Self::anchor`].
+    /// dessus, mais sur son ancre.
     #[must_use]
     pub fn origin(&self) -> &Path {
         &self.origin
     }
 
-    /// L'identité sur laquelle s'appuient les suppressions (tickets #81 et #82).
+    /// Nom de l'élément ancré.
     #[must_use]
-    pub const fn anchor(&self) -> &PathAnchor {
+    pub fn file_name(&self) -> &OsStr {
+        self.anchor.file_name()
+    }
+
+    /// L'identité sur laquelle s'appuient les suppressions. Interne : hors du crate, seuls `CacheItem` et `ReviewItem`
+    /// agissent, chacun vers sa destination (ticket #82).
+    pub(crate) const fn anchor(&self) -> &PathAnchor {
         &self.anchor
     }
 }

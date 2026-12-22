@@ -51,7 +51,7 @@ impl<'a> Guardrails<'a> {
     ///
     /// Un élément qui est ou contient un fichier ouvert est refusé en entier : Breathly ne ferme jamais un logiciel
     /// (invariant 10). L'état « partiel » d'un dossier 🟢 (les fichiers ouverts conservés, le reste supprimé)
-    /// viendra avec la suppression (tickets #81 et #82), qui revérifie chaque fichier.
+    /// n'est pas encore écrit : la suppression définitive (ticket #82) agit sur un dossier entier.
     pub fn verify(&self, candidate: &Candidate<'_>) -> Result<VerifiedItem, Refusal> {
         let rule = candidate.rule;
         if !rule.risk().is_selectable() {

@@ -3,6 +3,7 @@
 
 use breathly_platform::{ActionError, ItemDeleter, ItemTrasher};
 
+use super::actionable::Actionable;
 use super::destination::Destination;
 use super::error::CleanError;
 use super::inspect::{Inspected, Ready, inspect};
@@ -88,7 +89,7 @@ fn pending<'a>(item: &'a PlannedItem, inspected: &'a Inspected) -> PendingEntry<
             rule: item.rule().id(),
             path: ready.item.origin(),
             size: Some(ready.size),
-            destination: Some(ready.destination),
+            destination: Some(ready.item.destination()),
         },
         Inspected::Skip(_) | Inspected::Fail(_) => PendingEntry {
             rule: item.rule().id(),
@@ -111,19 +112,15 @@ fn settle(inspected: &Inspected, ports: &CleanupPorts<'_>) -> (ItemState, EntryO
 }
 
 fn act(ready: &Ready, ports: &CleanupPorts<'_>) -> Result<EntryOutcome, ActionError> {
-    let anchor = ready.item.anchor();
-    match ready.destination {
-        Destination::Trash => ports.trasher.trash(anchor).map(EntryOutcome::Trashed),
-        Destination::Permanent => ports
-            .deleter
-            .delete(anchor)
-            .map(|()| EntryOutcome::Permanent),
+    match &ready.item {
+        Actionable::Cache(item) => item.delete(ports.deleter).map(|()| EntryOutcome::Permanent),
+        Actionable::Review(item) => item.trash(ports.trasher).map(EntryOutcome::Trashed),
     }
 }
 
 const fn done(ready: &Ready) -> ItemState {
     ItemState::Done {
-        destination: ready.destination,
+        destination: ready.item.destination(),
         size: ready.size,
     }
 }

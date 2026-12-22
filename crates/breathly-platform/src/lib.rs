@@ -16,6 +16,8 @@ mod random;
 mod safe_path;
 mod system;
 #[cfg(any(windows, target_os = "linux"))]
+mod system_item_deleter;
+#[cfg(any(windows, target_os = "linux"))]
 mod system_item_trasher;
 mod system_paths;
 #[cfg(any(windows, target_os = "linux"))]
@@ -42,6 +44,8 @@ pub use process::{
 pub use random::fill_random;
 pub use safe_path::{AnchorRefusal, CanonicalPath, MeasureError, PathAnchor};
 pub use system::{CpuTimes, MemoryStatus, SwapDevice, SwapKind, SwapStatus, SystemInspector};
+#[cfg(any(windows, target_os = "linux"))]
+pub use system_item_deleter::SystemItemDeleter;
 #[cfg(any(windows, target_os = "linux"))]
 pub use system_item_trasher::SystemItemTrasher;
 pub use system_paths::SystemStandardPaths;

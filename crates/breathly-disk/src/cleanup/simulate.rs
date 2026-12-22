@@ -84,7 +84,7 @@ pub fn simulate(request: SimulationRequest<'_>) -> Result<Simulation, CleanError
 pub fn foresee(guardrails: &Guardrails<'_>, item: &SelectedItem) -> Foreseen {
     match inspect(guardrails, item) {
         Inspected::Ready(ready) => Foreseen::Act {
-            destination: ready.destination,
+            destination: ready.item.destination(),
             size: ready.size,
         },
         Inspected::Skip(reason) => Foreseen::Skip(reason),
