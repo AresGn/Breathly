@@ -32,6 +32,14 @@ name = "fakes"
 required-features = ["fake"]
 
 [[test]]
+name = "item_trasher"
+required-features = ["fake"]
+
+[[test]]
+name = "item_trasher_linux"
+required-features = ["fake"]
+
+[[test]]
 name = "standard_paths"
 
 # Table propre (et non `workspace = true`) : seul ce crate a le droit à `unsafe`, avec un `#[allow]` justifié par bloc.

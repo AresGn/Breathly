@@ -65,7 +65,7 @@ Le prototype jetable `docs/design/prototypes/graphe.py` le vérifie : les trois 
 | **Hôte de messagerie native** | V0.3, lancé par le navigateur | rien | agir sans le service |
 | **Assistant `breathly-elevated`** | V0.4, une action | l'action de la règle, rien d'autre | accepter une commande libre |
 
-Décision du 2026-10-18 : diagnostic, analyse et nettoyage s'exécutent **dans le processus de l'interface**. L'interface est l'**unique écrivain** de l'historique : pas de verrou entre processus, et la preuve « rien hors règle touché » vient d'un seul endroit.
+Décision du 2026-10-18 : diagnostic, analyse et nettoyage s'exécutent **dans le processus de l'interface**. L'interface est l'**unique écrivain** de l'historique : aucun autre processus de Breathly ne l'écrit, un verrou de fichier protège deux fenêtres ouvertes en même temps (ADR 0003, note du 2026-12-22), et la preuve « rien hors règle touché » vient d'un seul endroit.
 
 ## 5. Traits de `platform`
 
@@ -75,8 +75,8 @@ Décision du 2026-10-18 : diagnostic, analyse et nettoyage s'exécutent **dans l
 | `DiskInspector` | volumes, espace libre et total | valeurs fixes |
 | `TemperatureReader` | température du processeur, « non disponible » sinon | absente ou valeur |
 | `SystemInspector` | mémoire totale et disponible, swap et ses périphériques (zram), temps cumulés du processeur (décision du 2026-10-18, ticket #30 ; ADR 0022) | valeurs fixes, suite de relevés du processeur |
-| `TrashProvider` | envoyer, lister, restaurer, purger (crate `trash`, ADR 0005) | corbeille en mémoire |
-| `ItemTrasher`, `ItemDeleter` | envoyer à la corbeille ou supprimer définitivement un élément ancré (`PathAnchor`), jamais un chemin (ADR 0018, ticket #80) ; adapters réels : tickets #81 et #82 | actions retenues en mémoire, échec choisi par élément |
+| `TrashProvider` | envoyer, lister, restaurer, purger (crate `trash`, ADR 0005) | corbeille en mémoire, ou dans un dossier temporaire (`FolderTrash`) |
+| `ItemTrasher`, `ItemDeleter` | envoyer à la corbeille ou supprimer définitivement un élément ancré (`PathAnchor`), jamais un chemin (ADR 0018, ticket #80) ; adapters réels : `SystemItemTrasher` (ticket #81), suppression définitive au ticket #82 | actions retenues en mémoire, échec choisi par élément |
 | `StandardPaths` | dossiers de configuration et d'état (ADR 0003), dossier personnel, dossier temporaire sûr (design 0004), dossiers protégés de l'utilisateur (`UserFolder`) ; crate `dirs` (ADR 0012) ; ticket #33 | dossiers rangés sous une racine choisie par le test |
 | `OpenFileInspector` | un élément (fichier ou dossier) est-il ouvert par un logiciel : « libre », « utilisé par ces logiciels » ou « vérification impossible » (ADR 0020 ; ticket #73) | fichiers ouverts choisis par le test, détection en panne |
 | `Clock` | l'heure, pour la rotation à 12 mois et les relevés | heure fixe |

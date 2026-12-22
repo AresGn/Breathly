@@ -17,6 +17,12 @@ pub enum ActionError {
     /// La corbeille refuse : l'élément n'est jamais supprimé définitivement à la place (invariant 2).
     #[error("la corbeille a refusé l'élément")]
     TrashRefused,
+    /// La corbeille n'a pas confirmé l'envoi : l'élément n'est plus à sa place et sa référence est inconnue.
+    #[error("la corbeille n'a pas confirmé l'envoi")]
+    TrashUnconfirmed,
+    /// La corbeille a refusé l'élément et il n'a pas pu revenir à sa place : il est intact dans la quarantaine.
+    #[error("l'élément est resté dans la quarantaine")]
+    LeftInQuarantine,
     /// Une suppression définitive s'est interrompue dans un dossier : `freed` octets sont perdus, le reste est en
     /// place. `freed` vaut 0 si seuls des éléments vides ont disparu.
     #[error("l'élément n'a été supprimé qu'en partie")]
@@ -33,6 +39,8 @@ impl ActionError {
         match self {
             Self::CrossVolume => "platform.action_cross_volume",
             Self::TrashRefused => "platform.action_trash_refused",
+            Self::TrashUnconfirmed => "platform.action_trash_unconfirmed",
+            Self::LeftInQuarantine => "platform.action_left_in_quarantine",
             Self::Partial { .. } => "platform.action_partial",
             Self::Failed => "platform.action_failed",
         }
@@ -44,6 +52,8 @@ impl ActionError {
         match self {
             Self::CrossVolume => "errors.platform.action_cross_volume",
             Self::TrashRefused => "errors.platform.action_trash_refused",
+            Self::TrashUnconfirmed => "errors.platform.action_trash_unconfirmed",
+            Self::LeftInQuarantine => "errors.platform.action_left_in_quarantine",
             Self::Partial { .. } => "errors.platform.action_partial",
             Self::Failed => "errors.platform.action_failed",
         }
@@ -55,7 +65,8 @@ pub trait ItemTrasher: Send + Sync {
     /// Renvoie la référence qui permettra de le restaurer.
     ///
     /// # Errors
-    /// [`ActionError`] : l'élément reste à sa place.
+    /// [`ActionError`] : l'élément reste à sa place, sauf pour [`ActionError::TrashUnconfirmed`] et
+    /// [`ActionError::LeftInQuarantine`]. Il n'est jamais supprimé définitivement (invariant 2).
     fn trash(&self, item: &PathAnchor) -> Result<TrashItemId, ActionError>;
 }
 

@@ -9,6 +9,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 mod measure;
+mod relocate;
 
 use super::AnchorRefusal;
 use super::MeasureError;
@@ -17,7 +18,7 @@ const DIRECTORY_FLAGS: libc::c_int =
     libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_DIRECTORY | libc::O_CLOEXEC;
 
 /// Le dossier parent de l'élément, tenu ouvert, et le nom de l'élément.
-pub(super) struct Held {
+pub(crate) struct Held {
     parent: OwnedFd,
     name: OsString,
 }

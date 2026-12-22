@@ -25,7 +25,7 @@ impl TrashProvider for SystemTrash {
         }
         let before = identifiers()?;
         trash::delete(path).map_err(|error| map_error(TrashCall::Send, error))?;
-        added_item(&before)
+        added_item(&before, path)
     }
 
     fn list(&self) -> Result<Vec<TrashItem>, PlatformError> {
@@ -52,15 +52,21 @@ enum TrashCall {
     Read,
 }
 
-fn added_item(before: &BTreeSet<String>) -> Result<TrashItemId, PlatformError> {
+/// L'élément apparu depuis `before`. Si un autre programme a rempli la corbeille au même moment, le chemin d'origine
+/// départage ; un doute reste une erreur, jamais la référence d'un autre élément.
+fn added_item(before: &BTreeSet<String>, path: &Path) -> Result<TrashItemId, PlatformError> {
     let added: Vec<_> = trash::os_limited::list()
         .map_err(|error| map_error(TrashCall::Read, error))?
         .into_iter()
         .filter(|item| !before.contains(os_text(&item.id).as_str()))
         .collect();
-    match added.as_slice() {
-        [only] => Ok(item_id(only)),
-        _ => Err(PlatformError::TrashUnavailable),
+    if let [only] = added.as_slice() {
+        return Ok(item_id(only));
+    }
+    let mut same_origin = added.iter().filter(|item| item.original_path() == path);
+    match (same_origin.next(), same_origin.next()) {
+        (Some(only), None) => Ok(item_id(only)),
+        (None | Some(_), _) => Err(PlatformError::TrashUnavailable),
     }
 }
 

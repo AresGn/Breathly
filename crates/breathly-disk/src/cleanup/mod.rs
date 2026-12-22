@@ -1,11 +1,14 @@
 //! Nettoyage : simulation et jeton de confirmation à usage unique (ticket #76), aperçu et vidage de la
-//! corbeille (ticket #89), exécuteur (ticket #80). Les destinations réelles et l'arrêt demandé arrivent avec leurs
-//! tickets.
+//! corbeille (ticket #89), exécuteur (ticket #80) et son historique (ticket #81). La suppression définitive et
+//! l'arrêt demandé arrivent avec leurs tickets.
 
+mod cleanup_history;
 mod destination;
 mod error;
 mod execute;
+mod history_file;
 mod history_format;
+mod history_time;
 mod inspect;
 mod journal;
 mod plan;
@@ -18,6 +21,7 @@ mod simulate;
 mod token;
 mod token_store;
 
+pub use cleanup_history::CleanupHistory;
 pub use destination::Destination;
 pub use error::CleanError;
 pub use execute::{Cleanup, CleanupPorts};

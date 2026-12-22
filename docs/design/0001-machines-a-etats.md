@@ -54,6 +54,7 @@ Une erreur sur un seul chemin n'est pas `fatal` : l'analyse se termine en `Done`
 | Pending | `partial` | Partial | suppression définitive interrompue : une partie est perdue (ticket #80) |
 | Pending | `error` | Failed | l'action a échoué, l'élément est entier |
 | Pending | `skip` | Skipped | garde-fou ou exclusion |
+| Pending | `unconfirmed` | Uncertain | la corbeille n'a pas confirmé l'envoi, ou l'élément est resté dans la quarantaine (ticket #81) |
 | Pending | `startup_found_in_trash` | Trashed | au démarrage suivant : retrouvé dans la corbeille |
 | Pending | `startup_source_present` | Failed | au démarrage suivant : l'original est toujours là, l'action n'a pas eu lieu |
 | Pending | `startup_unknown` | Uncertain | au démarrage suivant : ni l'un ni l'autre |

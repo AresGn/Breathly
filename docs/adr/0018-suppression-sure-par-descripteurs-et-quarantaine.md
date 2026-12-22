@@ -77,3 +77,12 @@ Essai fait sur Windows 11 (poste client, sans droits administrateur), détail et
 - Le banc d'essai devient un **test de régression sous Windows** (CI `windows-latest`, ticket #29) : la variante naïve doit perdre le fichier protégé, la variante retenue jamais.
 
 **Non vérifié (Windows).** Windows 10, disques réseau, ReFS, FAT ; liens symboliques de dossier ; un fichier ouvert par un autre programme pendant `trash::delete` (la boîte « Recycle Bin Access Denied » peut-elle apparaître malgré le verrouillage ?) ; la protection des ancêtres de la racine d'une règle, isolément ; un antivirus qui garde un dossier ouvert.
+
+## Note du 2026-12-22 : corbeille écrite (tickets #71 et #81)
+
+`SystemItemTrasher` (`breathly-platform`) applique la décision, derrière le trait `ItemTrasher`.
+
+- **Linux.** Chaque élément passe par un dossier neuf de `quarantine/`, sous le dossier d'état, et y garde son nom : la corbeille du bureau affiche donc le vrai nom. Les droits de la quarantaine sont remis à `0700` à chaque envoi, et un lien à sa place est refusé.
+- **Refus de la corbeille.** L'élément revient à sa place par les mêmes descripteurs, avec `RENAME_NOREPLACE` : un fichier recréé entre-temps n'est jamais écrasé. Dans ce cas, l'élément reste intact dans la quarantaine et l'historique le dit `uncertain`.
+- **Dossiers 🟡 par la quarantaine** (non vérifié jusqu'ici) : essayé avec la vraie bibliothèque `trash`, corbeille redirigée ; le dossier et son contenu arrivent entiers. Autre volume : essayé, `EXDEV`, l'élément reste en place.
+- **Windows.** Un test de CI vérifie que le dossier parent ne peut pas être déplacé pendant l'envoi, avec une fausse corbeille. **Non vérifié** : l'envoi à la vraie corbeille de Windows par cet adapter, et la boîte « Recycle Bin Access Denied » avec un fichier ouvert par un autre programme.

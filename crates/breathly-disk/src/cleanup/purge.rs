@@ -9,9 +9,10 @@ use std::time::SystemTime;
 
 use breathly_platform::{ByteSize, TrashItem, TrashProvider};
 
+use super::destination::Destination;
 use super::error::CleanError;
-use super::history_format::{HistoryOutcome, PendingPurge, PurgeNote};
-use super::purge_history::PurgeHistory;
+use super::history_format::{HistoryAction, HistoryNote, HistoryOutcome};
+use super::purge_history::{PendingPurge, PurgeHistory};
 use super::purge_store::{PurgeItemId, PurgeStore, PurgeToken, SnapshotDraft, SnapshotItem};
 
 /// Ce que l'interface peut montrer : un identifiant opaque, le nom du fichier, sa taille. Jamais le chemin.
@@ -183,13 +184,16 @@ fn destroy(job: &Destruction<'_>) -> Result<PurgeOutcome, CleanError> {
     })
 }
 
-fn notes_of(items: &[SnapshotItem]) -> Vec<PurgeNote> {
+fn notes_of(items: &[SnapshotItem]) -> Vec<HistoryNote> {
     items
         .iter()
-        .map(|item| PurgeNote {
+        .map(|item| HistoryNote {
+            action: HistoryAction::PurgeTrash,
+            rule: "system-trash".to_owned(),
             path: item.original_path.to_string_lossy().into_owned(),
-            trash_ref: item.trash_id.as_str().to_owned(),
             size: item.size,
+            destination: Some(Destination::Permanent),
+            trash_ref: Some(item.trash_id.as_str().to_owned()),
         })
         .collect()
 }

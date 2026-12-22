@@ -170,5 +170,8 @@ fn refused(error: ActionError) -> (ItemState, EntryOutcome) {
         ActionError::TrashRefused | ActionError::Failed => {
             (ItemState::Failed(reason), EntryOutcome::Failed)
         }
+        ActionError::TrashUnconfirmed | ActionError::LeftInQuarantine => {
+            (ItemState::Failed(reason), EntryOutcome::Uncertain)
+        }
     }
 }

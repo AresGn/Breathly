@@ -83,11 +83,7 @@ impl CanonicalPath {
     /// Le chemin à montrer à l'utilisateur : sans le préfixe `\\?\` de Windows, qui n'est retiré qu'ici (ADR 0019).
     #[must_use]
     pub fn display_path(&self) -> PathBuf {
-        let text = self.0.to_string_lossy();
-        match text.strip_prefix(r"\\?\") {
-            Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
-            Some(_) | None => self.0.clone(),
-        }
+        without_verbatim_prefix(&self.0)
     }
 
     /// Vrai si `self` est `root` ou se trouve dessous (comparaison composante par composante, sans tenir compte de
@@ -106,6 +102,14 @@ impl CanonicalPath {
             }
         }
         Some(own.map(Component::as_os_str).collect())
+    }
+}
+
+pub(crate) fn without_verbatim_prefix(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
+        Some(_) | None => path.to_path_buf(),
     }
 }
 
@@ -159,5 +163,10 @@ impl PathAnchor {
     #[must_use]
     pub fn file_name(&self) -> &OsStr {
         self.held.file_name()
+    }
+
+    /// Les dossiers tenus ouverts : seules les actions de ce crate s'en servent.
+    pub(crate) const fn held(&self) -> &os::Held {
+        &self.held
     }
 }

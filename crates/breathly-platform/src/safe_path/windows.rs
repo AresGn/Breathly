@@ -19,7 +19,7 @@ const ERROR_ACCESS_DENIED: i32 = 5;
 const ERROR_SHARING_VIOLATION: i32 = 32;
 
 /// Les handles des dossiers de la chaîne, tenus ouverts tant que l'ancre vit, et le nom de l'élément.
-pub(super) struct Held {
+pub(crate) struct Held {
     #[expect(
         dead_code,
         reason = "tenus ouverts : un autre processus ne peut ni renommer ni remplacer ces dossiers (ADR 0018)"
@@ -32,6 +32,11 @@ pub(super) struct Held {
 impl Held {
     pub(super) fn file_name(&self) -> &OsStr {
         &self.name
+    }
+
+    /// Le chemin de l'élément. Il ne vaut que tant que `self` vit : les dossiers de la chaîne sont alors verrouillés.
+    pub(crate) fn locked_path(&self) -> &Path {
+        &self.item
     }
 
     /// Les handles de la chaîne vivent pendant la mesure. Un changement de volume n'est pas détecté sous Windows.
