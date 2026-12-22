@@ -15,7 +15,7 @@ trashedBytes: number,
  */
 freedBytes: number, 
 /**
- * Nombre d'éléments traités : supprimés, ignorés ou en erreur.
+ * Nombre d'éléments traités : supprimés, en partie ou non, ignorés ou en erreur.
  */
 processed: number, 
 /**

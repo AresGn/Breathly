@@ -5,4 +5,4 @@ import type { CleanupReason } from "./CleanupReason.js";
 /**
  * Ce qu'un élément est devenu.
  */
-export type CleanupItemOutcome = { "kind": "deleted", destination: CleanupDestination, sizeBytes: number, } | { "kind": "skipped", reason: CleanupReason, } | { "kind": "failed", reason: CleanupReason, } | { "kind": "untouched" } | { "kind": "uncertain" };
+export type CleanupItemOutcome = { "kind": "deleted", destination: CleanupDestination, sizeBytes: number, } | { "kind": "partial", freedBytes: number, reason: CleanupReason, } | { "kind": "skipped", reason: CleanupReason, } | { "kind": "failed", reason: CleanupReason, } | { "kind": "untouched" } | { "kind": "uncertain" };

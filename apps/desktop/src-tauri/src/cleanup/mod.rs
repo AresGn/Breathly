@@ -41,14 +41,14 @@ pub(crate) fn start_cleanup<R: Runtime>(
     let token = ConfirmationToken::parse(&token)?;
     let runtime = app.state::<CleanupRuntime>();
     let tools = runtime.tools()?;
-    let (confirmed, plan) = mpsc::channel();
+    let (sender, plan) = mpsc::channel();
     let id = app.state::<TaskRegistry>().start(StartTask {
         kind: TaskKind::Cleanup,
         work: work::cleanup_work(tools, plan),
         sink: Box::new(sink_for_channel(on_progress)),
     })?;
     let cleanup = runtime.confirm(id, &token)?;
-    if confirmed.send(cleanup).is_err() {
+    if sender.send(cleanup).is_err() {
         tracing::error!(code = "clean.worker_gone");
     }
     Ok(id)

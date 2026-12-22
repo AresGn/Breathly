@@ -33,7 +33,7 @@ pub(crate) enum CleanupDestination {
     Permanent,
 }
 
-/// Pourquoi un élément est ignoré ou en erreur.
+/// Pourquoi un élément est ignoré, supprimé en partie ou en erreur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(test, ts(export, export_to = "./"))]
@@ -57,6 +57,11 @@ pub(crate) enum CleanupItemOutcome {
     Deleted {
         destination: CleanupDestination,
         size_bytes: u64,
+    },
+    /// Suppression définitive interrompue par une erreur : `freed_bytes` octets sont perdus, le reste est en place.
+    Partial {
+        freed_bytes: u64,
+        reason: CleanupReason,
     },
     Skipped {
         reason: CleanupReason,
@@ -91,7 +96,7 @@ pub(crate) struct CleanupSummary {
     pub trashed_bytes: u64,
     /// Octets réellement libérés.
     pub freed_bytes: u64,
-    /// Nombre d'éléments traités : supprimés, ignorés ou en erreur.
+    /// Nombre d'éléments traités : supprimés, en partie ou non, ignorés ou en erreur.
     pub processed: u64,
     /// Nombre d'éléments non faits.
     pub untouched: u64,
@@ -137,6 +142,10 @@ const fn outcome_of(state: ItemState) -> CleanupItemOutcome {
             destination: destination_of(destination),
             size_bytes: size.bytes(),
         },
+        ItemState::Partial { freed, reason } => CleanupItemOutcome::Partial {
+            freed_bytes: freed.bytes(),
+            reason: reason_of(reason),
+        },
         ItemState::Skipped(reason) => CleanupItemOutcome::Skipped {
             reason: reason_of(reason),
         },
@@ -157,5 +166,28 @@ const fn reason_of(reason: Reason) -> CleanupReason {
     CleanupReason {
         code: reason.code,
         key: reason.translation_key,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use breathly_platform::ByteSize;
+
+    use super::*;
+
+    #[test]
+    fn a_partial_deletion_tells_what_is_lost_and_why() {
+        let outcome = outcome_of(ItemState::Partial {
+            freed: ByteSize::from_bytes(40),
+            reason: Reason {
+                code: "platform.action_partial",
+                translation_key: "errors.platform.action_partial",
+            },
+        });
+        let expected = serde_json::json!({ "kind": "partial", "freedBytes": 40, "reason": {
+            "code": "platform.action_partial",
+            "key": "errors.platform.action_partial"
+        } });
+        assert_eq!(serde_json::to_value(outcome).unwrap(), expected);
     }
 }

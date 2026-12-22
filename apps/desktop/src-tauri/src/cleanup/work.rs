@@ -4,27 +4,26 @@ use std::sync::mpsc::Receiver;
 
 use breathly_disk::{CleanError, CleanupPorts, CleanupReport, CleanupState, Guardrails};
 
-use super::runtime::{CleanupTools, SharedCleanup, lock};
+use super::runtime::{CleanupTools, ConfirmedCleanup};
 use crate::error::{AppError, ErrorCode};
 use crate::tasks::{
     CLEANUP_STEP, CancellationToken, ProgressTx, StepUpdate, TaskOutcome, TaskWork,
 };
 
 /// `plan` reste vide si le jeton est refusé : la tâche s'arrête alors sans rien toucher.
-pub(super) fn cleanup_work(tools: CleanupTools, plan: Receiver<SharedCleanup>) -> TaskWork {
+pub(super) fn cleanup_work(tools: CleanupTools, plan: Receiver<ConfirmedCleanup>) -> TaskWork {
     Box::new(move |stop, progress| match plan.recv() {
-        Ok(cleanup) => run(&tools, &cleanup, (stop, progress)),
+        Ok(confirmed) => run(&tools, confirmed, (stop, progress)),
         Err(_token_refused) => TaskOutcome::Cancelled,
     })
 }
 
 fn run(
     tools: &CleanupTools,
-    cleanup: &SharedCleanup,
+    ConfirmedCleanup { cleanup, report }: ConfirmedCleanup,
     (stop, progress): (&CancellationToken, &mut ProgressTx),
 ) -> TaskOutcome {
-    let mut cleanup = lock(cleanup);
-    cleanup.run(
+    let last = cleanup.run(
         &CleanupPorts {
             guardrails: &Guardrails::new(tools.paths.as_ref(), tools.open_files.as_ref()),
             journal: tools.history.as_ref(),
@@ -32,9 +31,13 @@ fn run(
             deleter: tools.deleter.as_ref(),
             should_stop: &|| stop.is_cancelled(),
         },
-        &mut |report| progress.step(step_of(report)),
+        &mut |current| {
+            report.publish(current);
+            progress.step(step_of(current));
+        },
     );
-    outcome_of(cleanup.report().state())
+    report.publish(&last);
+    outcome_of(last.state())
 }
 
 fn step_of(report: &CleanupReport) -> StepUpdate {

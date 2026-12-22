@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use breathly_disk::{
-    CONFIRMATION_TTL, CleanError, Cleanup, CleanupHistory, ConfirmationStore, ConfirmationToken,
+    CONFIRMATION_TTL, CleanError, Cleanup, CleanupHistory, CleanupReport, ConfirmationStore,
+    ConfirmationToken,
 };
 use breathly_platform::{
     Clock, ItemDeleter, ItemTrasher, OpenFileInspector, StandardPaths, SystemClock,
@@ -17,12 +18,29 @@ use super::dto::CleanupSummary;
 use crate::error::AppError;
 use crate::tasks::{TaskId, unknown_id};
 
-/// Un nettoyage que son fil et la lecture du résultat partagent. Le fil garde le verrou pendant tout le nettoyage ;
-/// après une panique, le résumé reste lisible et dit ce qui a été fait.
-pub(super) type SharedCleanup = Arc<Mutex<Cleanup>>;
+/// Le dernier résumé publié d'un nettoyage. Son fil le met à jour à chaque changement d'état : après une panique, il
+/// dit encore ce qui a été fait.
+#[derive(Clone)]
+pub(super) struct SharedReport(Arc<Mutex<CleanupReport>>);
 
-pub(super) fn lock(cleanup: &Mutex<Cleanup>) -> MutexGuard<'_, Cleanup> {
-    cleanup.lock().unwrap_or_else(PoisonError::into_inner)
+impl SharedReport {
+    fn new(report: CleanupReport) -> Self {
+        Self(Arc::new(Mutex::new(report)))
+    }
+
+    pub(super) fn publish(&self, report: &CleanupReport) {
+        self.lock().clone_from(report);
+    }
+
+    fn lock(&self) -> MutexGuard<'_, CleanupReport> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Un nettoyage confirmé, prêt à passer sur son fil, et le résumé que son fil publie.
+pub(super) struct ConfirmedCleanup {
+    pub cleanup: Cleanup,
+    pub report: SharedReport,
 }
 
 /// Où le nettoyage travaille. Les tests fournissent un dossier temporaire et une fausse corbeille.
@@ -50,7 +68,7 @@ pub struct CleanupRuntime {
     clock: Arc<dyn Clock>,
     /// Absent si l'OS ne donne pas de dossier d'état : sans historique, aucun nettoyage n'est possible.
     tools: Option<CleanupTools>,
-    cleanups: Mutex<HashMap<TaskId, SharedCleanup>>,
+    reports: Mutex<HashMap<TaskId, SharedReport>>,
 }
 
 impl CleanupRuntime {
@@ -78,7 +96,7 @@ impl CleanupRuntime {
             confirmations: ConfirmationStore::new(CONFIRMATION_TTL),
             clock: Arc::new(SystemClock),
             tools: None,
-            cleanups: Mutex::new(HashMap::new()),
+            reports: Mutex::new(HashMap::new()),
         }
     }
 
@@ -112,22 +130,23 @@ impl CleanupRuntime {
             .ok_or_else(|| CleanError::HistoryUnwritable.into())
     }
 
-    /// Consomme le jeton et range le nettoyage sous l'identifiant de sa tâche.
+    /// Consomme le jeton et range le résumé sous l'identifiant de sa tâche.
     pub(super) fn confirm(
         &self,
         id: TaskId,
         token: &ConfirmationToken,
-    ) -> Result<SharedCleanup, AppError> {
+    ) -> Result<ConfirmedCleanup, AppError> {
         let plan = self.confirmations.consume(token, self.clock.now())?;
-        let cleanup = Arc::new(Mutex::new(Cleanup::new(plan)));
-        self.cleanups().insert(id, Arc::clone(&cleanup));
-        Ok(cleanup)
+        let cleanup = Cleanup::new(plan);
+        let report = SharedReport::new(cleanup.report().clone());
+        self.reports().insert(id, report.clone());
+        Ok(ConfirmedCleanup { cleanup, report })
     }
 
     /// # Errors
     /// `tasks.unknown_id` si cette tâche n'est pas un nettoyage.
-    pub(super) fn find(&self, id: TaskId) -> Result<SharedCleanup, AppError> {
-        self.cleanups()
+    pub(super) fn find(&self, id: TaskId) -> Result<SharedReport, AppError> {
+        self.reports()
             .get(&id)
             .cloned()
             .ok_or_else(|| unknown_id(id))
@@ -136,12 +155,12 @@ impl CleanupRuntime {
     /// # Errors
     /// `tasks.unknown_id` si cette tâche n'est pas un nettoyage.
     pub(crate) fn summary(&self, id: TaskId) -> Result<CleanupSummary, AppError> {
-        let cleanup = self.find(id)?;
-        let summary = CleanupSummary::from(lock(&cleanup).report());
+        let report = self.find(id)?;
+        let summary = CleanupSummary::from(&*report.lock());
         Ok(summary)
     }
 
-    fn cleanups(&self) -> MutexGuard<'_, HashMap<TaskId, SharedCleanup>> {
-        self.cleanups.lock().unwrap_or_else(PoisonError::into_inner)
+    fn reports(&self) -> MutexGuard<'_, HashMap<TaskId, SharedReport>> {
+        self.reports.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
