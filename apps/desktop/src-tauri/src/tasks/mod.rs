@@ -22,33 +22,9 @@ mod registry_tests;
 #[cfg(test)]
 mod scenario_tests;
 
-#[allow(
-    unused_imports,
-    reason = "réexport de l'adaptateur Channel pour les commandes de lancement (#61, #86, #113)"
-)]
 pub(crate) use channel::sink_for_channel;
-#[allow(
-    unused_imports,
-    reason = "réexport de l'intervalle pour les commandes de lancement (#61, #86, #113)"
-)]
-pub(crate) use coalesce::PROGRESS_COALESCE_INTERVAL;
-#[allow(
-    unused_imports,
-    reason = "réexport de l'événement pour les commandes de lancement (#61, #86, #113)"
-)]
 pub(crate) use event::ProgressEvent;
-#[allow(
-    unused_imports,
-    reason = "réexports de l'API du registre pour les commandes de lancement (#61, #86, #113)"
-)]
-pub(crate) use model::{CancellationToken, StepKey, TaskId, TaskKind, TaskOutcome, TaskStatus};
-#[allow(
-    unused_imports,
-    reason = "réexport de StartTask pour les commandes de lancement (#61, #86, #113)"
-)]
-pub(crate) use registry::{StartTask, TaskRegistry};
-#[allow(
-    unused_imports,
-    reason = "réexport de ProgressSink pour les commandes de lancement (#61, #86, #113)"
-)]
-pub(crate) use sink::ProgressSink;
+pub(crate) use failure::unknown_id;
+pub(crate) use model::{CLEANUP_STEP, CancellationToken, TaskId, TaskKind, TaskOutcome};
+pub(crate) use progress::{ProgressTx, StepUpdate};
+pub(crate) use registry::{StartTask, TaskRegistry, TaskWork};

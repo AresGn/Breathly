@@ -29,6 +29,9 @@ pub(crate) enum ErrorCode {
     /// La tâche n'est plus en cours d'exécution.
     #[serde(rename = "tasks.not_running")]
     TasksNotRunning,
+    /// La tâche n'est pas encore terminée : elle n'a pas de résultat.
+    #[serde(rename = "tasks.still_running")]
+    TasksStillRunning,
     /// La tâche a paniqué sur son fil d'exécution.
     #[serde(rename = "tasks.panicked")]
     TasksPanicked,
@@ -82,6 +85,7 @@ impl ErrorCode {
             Self::TasksAlreadyRunning => "tasks.already_running",
             Self::TasksUnknownId => "tasks.unknown_id",
             Self::TasksNotRunning => "tasks.not_running",
+            Self::TasksStillRunning => "tasks.still_running",
             Self::TasksPanicked => "tasks.panicked",
             Self::TasksSpawnFailed => "tasks.spawn_failed",
             Self::TasksIdExhausted => "tasks.id_exhausted",
@@ -107,6 +111,7 @@ impl ErrorCode {
             Self::TasksAlreadyRunning => ErrorKey::TasksAlreadyRunning,
             Self::TasksUnknownId => ErrorKey::TasksUnknownId,
             Self::TasksNotRunning => ErrorKey::TasksNotRunning,
+            Self::TasksStillRunning => ErrorKey::TasksStillRunning,
             Self::TasksPanicked => ErrorKey::TasksPanicked,
             Self::TasksSpawnFailed => ErrorKey::TasksSpawnFailed,
             Self::TasksIdExhausted => ErrorKey::TasksIdExhausted,
@@ -146,6 +151,9 @@ pub(crate) enum ErrorKey {
     /// Clé de traduction pour `tasks.not_running`.
     #[serde(rename = "errors.tasks.not_running")]
     TasksNotRunning,
+    /// Clé de traduction pour `tasks.still_running`.
+    #[serde(rename = "errors.tasks.still_running")]
+    TasksStillRunning,
     /// Clé de traduction pour `tasks.panicked`.
     #[serde(rename = "errors.tasks.panicked")]
     TasksPanicked,

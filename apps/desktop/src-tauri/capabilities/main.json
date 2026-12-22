@@ -5,7 +5,10 @@
   "windows": ["main"],
   "permissions": [
     "allow-cancel-task",
+    "allow-get-task-result",
     "allow-preview-purge-trash",
-    "allow-purge-trash"
+    "allow-purge-trash",
+    "allow-start-cleanup",
+    "allow-stop-cleanup"
   ]
 }

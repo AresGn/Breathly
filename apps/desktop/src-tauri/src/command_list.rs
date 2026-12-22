@@ -8,4 +8,11 @@
 /// Noms des commandes exposées à la fenêtre `main`.
 ///
 /// `cancel_task` vient du registre de tâches (#36). Les contrats ajoutent les leurs.
-pub const COMMANDS: &[&str] = &["cancel_task", "preview_purge_trash", "purge_trash"];
+pub const COMMANDS: &[&str] = &[
+    "cancel_task",
+    "get_task_result",
+    "preview_purge_trash",
+    "purge_trash",
+    "start_cleanup",
+    "stop_cleanup",
+];

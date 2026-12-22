@@ -9,10 +9,6 @@ use super::model::{CancellationToken, TaskId, TaskKind, TaskOutcome, TaskStatus}
 use super::progress::ProgressTx;
 use super::registry::{Inner, TaskWork, finish_shared};
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 pub(super) struct Job {
     pub shared: Arc<Mutex<Inner>>,
     pub id: TaskId,
@@ -22,10 +18,6 @@ pub(super) struct Job {
     pub work: TaskWork,
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 pub(super) fn run_job(job: Job) {
     let Job {
         shared,
@@ -44,10 +36,6 @@ pub(super) fn run_job(job: Job) {
     progress.send(terminal);
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 fn classify(
     outcome: Result<TaskOutcome, Box<dyn std::any::Any + Send>>,
     kind: TaskKind,
@@ -60,10 +48,6 @@ fn classify(
     }
 }
 
-#[allow(
-    dead_code,
-    reason = "start est branché par les commandes de lancement (#61, #86, #113)"
-)]
 fn failed_panic(kind: TaskKind) -> (TaskStatus, ProgressEvent) {
     // Décision SEC9 : la charge utile d'une panique peut contenir un chemin complet ; on ne
     // journalise que le code stable et la sorte de tâche.

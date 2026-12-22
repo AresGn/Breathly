@@ -12,7 +12,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use breathly_desktop_lib::{PurgeRuntime, prepare_with};
+use breathly_desktop_lib::{CleanupRuntime, PurgeRuntime, prepare_with};
 use breathly_platform::fake::MemoryTrash;
 use breathly_platform::{ByteSize, TrashProvider};
 use serde_json::Value;
@@ -32,7 +32,7 @@ fn session(trash: &Arc<MemoryTrash>, history: &Path) -> (tauri::App<MockRuntime>
     let concrete = Arc::clone(trash);
     let shared: Arc<dyn TrashProvider> = concrete;
     let runtime = PurgeRuntime::new(shared, history.join("history.jsonl"));
-    let app = prepare_with(mock_builder(), runtime)
+    let app = prepare_with(mock_builder(), runtime, CleanupRuntime::closed())
         .build(tauri::generate_context!())
         .expect("application de test");
     let window = WebviewWindowBuilder::new(&app, "main", Default::default())

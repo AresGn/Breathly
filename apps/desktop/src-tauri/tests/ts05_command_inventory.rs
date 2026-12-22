@@ -100,7 +100,13 @@ fn invoke_with_body(
 
 fn command_body(command: &str) -> tauri::ipc::InvokeBody {
     match command {
-        "cancel_task" => tauri::ipc::InvokeBody::Json(serde_json::json!({ "taskId": 0 })),
+        "cancel_task" | "stop_cleanup" | "get_task_result" => {
+            tauri::ipc::InvokeBody::Json(serde_json::json!({ "taskId": 0 }))
+        }
+        "start_cleanup" => tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "token": "nope",
+            "onProgress": "__CHANNEL__:1"
+        })),
         "purge_trash" => tauri::ipc::InvokeBody::Json(serde_json::json!({
             "items": [],
             "token": "nope"

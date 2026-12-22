@@ -6,6 +6,7 @@ const KEY_FOR_CODE = {
 	'tasks.already_running': 'errors.tasks.already_running',
 	'tasks.unknown_id': 'errors.tasks.unknown_id',
 	'tasks.not_running': 'errors.tasks.not_running',
+	'tasks.still_running': 'errors.tasks.still_running',
 	'tasks.panicked': 'errors.tasks.panicked',
 	'tasks.spawn_failed': 'errors.tasks.spawn_failed',
 	'tasks.id_exhausted': 'errors.tasks.id_exhausted',

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, Once, OnceLock};
 use std::time::Duration;
 
 use super::event::ProgressEvent;
-use super::model::{StepKey, TaskKind, TaskOutcome, TaskStatus};
+use super::model::{CLEANUP_STEP, StepKey, TaskKind, TaskOutcome, TaskStatus};
 use super::registry::{StartTask, TaskRegistry};
 use crate::COMMANDS;
 use crate::error::{AppError, ErrorCode, ErrorKey};
@@ -89,6 +89,11 @@ fn step_key_rejects_a_path_and_free_text() {
     assert!(StepKey::parse("C:\\Users\\cache").is_none());
     assert!(StepKey::parse("Analyse du disque").is_none());
     assert!(StepKey::parse("").is_none());
+    assert_eq!(
+        StepKey::parse(CLEANUP_STEP.as_str()),
+        Some(CLEANUP_STEP),
+        "la constante suit la même règle"
+    );
 }
 
 #[test]
@@ -110,15 +115,15 @@ fn progress_event_has_no_result_payload() {
 }
 
 #[test]
-fn this_ticket_exposes_cancel_task_only() {
-    assert!(COMMANDS.contains(&"cancel_task"));
-    for name in [
-        "start_diagnostic",
-        "start_disk_analysis",
-        "start_cleanup",
-        "get_task_result",
-    ] {
-        assert!(!COMMANDS.contains(&name), "{name} est hors de ce ticket");
+fn analysis_commands_wait_for_their_contract() {
+    for name in ["cancel_task", "start_cleanup", "get_task_result"] {
+        assert!(COMMANDS.contains(&name), "{name} manque");
+    }
+    for name in ["start_diagnostic", "start_disk_analysis"] {
+        assert!(
+            !COMMANDS.contains(&name),
+            "{name} arrive avec le ticket #61"
+        );
     }
 }
 
